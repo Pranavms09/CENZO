@@ -1,0 +1,9 @@
+[extend]
+useDefault = true
+
+# Named EVM private keys. Bare 64-hex is not matched: tx hashes have the same shape.
+[[rules]]
+id = "evm-private-key"
+description = "EVM private key assigned to a key-like name"
+regex = '''(?i)(private[_-]?key|priv[_-]?key|pk|secret)["']?\s*[:=]\s*["']?(0x)?[0-9a-f]{64}\b'''
+keywords = ["private", "priv", "pk", "secret"]

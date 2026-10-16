@@ -1,0 +1,28 @@
+{
+  "name": "agent-economy",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks",
+    "scan": "gitleaks dir . --redact && gitleaks git . --redact",
+    "wallets": "tsx scripts/gen-wallets.ts",
+    "balance": "tsx scripts/check-balance.ts",
+    "seller": "npm run start -w apps/seller",
+    "ping": "npm run ping -w apps/buyer",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.4",
+    "dotenv": "^16.4.7",
+    "tsx": "^4.21.0",
+    "typescript": "^5.7.3",
+    "viem": "^2.48.11"
+  }
+}

@@ -1,0 +1,47 @@
+// Fixed chain config. Base Sepolia only; anything else is a hard failure.
+export const NETWORK = "eip155:84532" as const;
+export const CHAIN_ID = 84532;
+export const USDC = "0x036CbD53842c5426634e7929541eC2318f3dCF7e" as const;
+export const USDC_DECIMALS = 6;
+export const FACILITATOR_URL = "https://x402.org/facilitator";
+export const RPC_URL = "https://sepolia.base.org";
+export const EXPLORER_TX = "https://sepolia.basescan.org/tx/";
+
+export type Address = `0x${string}`;
+export type Hex = `0x${string}`;
+
+/** Exit if any env var that names a network/chain points anywhere but Base Sepolia. */
+export function assertTestnetEnv(env: NodeJS.ProcessEnv = process.env): void {
+  for (const key of ["NETWORK", "X402_NETWORK"]) {
+    if (env[key] && env[key] !== NETWORK) fail(`${key}=${env[key]} but only ${NETWORK} is allowed`);
+  }
+  if (env.CHAIN_ID && Number(env.CHAIN_ID) !== CHAIN_ID) fail(`CHAIN_ID=${env.CHAIN_ID} but only ${CHAIN_ID} is allowed`);
+  if (env.RPC_URL && env.RPC_URL !== RPC_URL) fail(`RPC_URL must be ${RPC_URL}`);
+  if (env.FACILITATOR_URL && env.FACILITATOR_URL !== FACILITATOR_URL) fail(`FACILITATOR_URL must be ${FACILITATOR_URL}`);
+}
+
+export function requireEnv(name: string): string {
+  const v = process.env[name];
+  if (!v) fail(`missing env ${name}`);
+  return v;
+}
+
+export function requireAddress(name: string): Address {
+  const v = requireEnv(name);
+  if (!/^0x[0-9a-fA-F]{40}$/.test(v)) fail(`${name} is not an address`);
+  return v as Address;
+}
+
+/** Format integer base units (6 decimals) without floats. */
+export function formatUsdc(units: bigint): string {
+  const neg = units < 0n;
+  const abs = neg ? -units : units;
+  const whole = abs / 10n ** BigInt(USDC_DECIMALS);
+  const frac = (abs % 10n ** BigInt(USDC_DECIMALS)).toString().padStart(USDC_DECIMALS, "0");
+  return `${neg ? "-" : ""}${whole}.${frac}`;
+}
+
+function fail(msg: string): never {
+  console.error(`FATAL: ${msg}`);
+  process.exit(1);
+}
