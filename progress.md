@@ -1,15 +1,21 @@
 # Progress
 
 ## Objective
-Phase 0: one real x402 payment end to end. DONE (2026-10-16).
+Phase 1: replay protection, no-charge-on-failure, three real sellers. DONE (2026-10-16). Phase 0 done (tx `0xa37c03…26df`).
 
-## Verified
-- Tx `0xa37c0335c628b091d48474c1f531b23ba7004a52a5d3067b8dd6de6f403f26df` (block 48192191): USDC Transfer 1000 units, buyer `0xB32d…f458` to seller-data `0xbcf2…6958`. Receipt status success.
-- Buyer refuses a 402 with a mismatched payTo before signing (exit 1).
-- `npm run scan` clean; pre-commit hook blocks a staged fake key.
+## Implemented
+- `payment_claims` (Postgres): UNIQUE `sig_hash` (sha256 of PAYMENT-SIGNATURE) + UNIQUE `auth_key` (network:payer:EIP-3009 nonce). Guard runs before x402; 409 on conflict; 503 if DB down.
+- `serve()` runner: input schema 400, timeout 504, upstream 502, own-output schema 500. Only 2xx settles.
+- Sellers (`SELLER_ID`): data `GET /rate` 2000 units (Frankfurter/ECB); scraping `GET /books` 5000 units (books.toscrape.com, robots.txt checked); inference `POST /summarize` 10000 units (Gemini 2.5 Flash, Hindi). All: free `/health`, `/schema`; paid `/ping` 1000.
+
+## Verified (real Base Sepolia)
+- `test:replay` passes on /ping, /rate, /books, /summarize: one 200 per signature, one Transfer, deltas exact.
+- `test:failure` passes: bad input, unsupported pair, same currency, page 999, 3 texts, LLM upstream error. Zero Transfers, zero delta.
+- `test:unit` passes (serve() failure modes). `npm run scan` clean.
 
 ## Blockers
-- `docs/BRIEF.md` missing; needed for Phase 1 test design.
+- `docs/BRIEF.md` still missing: prices/schemas not checked against brief.
+- Public facilitator intermittently fails settle ("replacement transaction underpriced"): 402, no charge.
 
 ## Next
-1. Phase 1 (on request): Postgres `db` module, replay UNIQUE insert before facilitator, handler self-validation, 3 real sellers.
+1. Phase 2 (on request): registry API, `GET /ledger`.

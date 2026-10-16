@@ -6,11 +6,15 @@ import { buyer, buyerClients, chain, check, done, requireAddress, sellerUrl, usd
 
 const path = process.env.TEST_PATH ?? "/ping";
 const url = `${sellerUrl}${path}`;
+// POST services: TEST_BODY is sent as JSON on every request.
+const init: RequestInit = process.env.TEST_BODY
+  ? { method: "POST", headers: { "content-type": "application/json" }, body: process.env.TEST_BODY }
+  : {};
 const payTo = requireAddress(process.env.TEST_PAYTO_VAR ?? "SELLER_DATA_ADDRESS");
 const { http } = buyerClients();
 
 async function signOnce(): Promise<{ headers: Record<string, string>; amount: bigint }> {
-  const r = await fetch(url);
+  const r = await fetch(url, init);
   if (r.status !== 402) throw new Error(`expected 402, got ${r.status}`);
   const pr = http.getPaymentRequiredResponse((h) => r.headers.get(h), await r.json().catch(() => undefined));
   const offer = pr.accepts[0];
@@ -21,7 +25,7 @@ async function signOnce(): Promise<{ headers: Record<string, string>; amount: bi
 }
 
 async function send(headers: Record<string, string>) {
-  const r = await fetch(url, { headers });
+  const r = await fetch(url, { ...init, headers: { ...(init.headers as Record<string, string>), ...headers } });
   const pr = r.headers.get("PAYMENT-RESPONSE");
   const tx = pr ? decodePaymentResponseHeader(pr).transaction : undefined;
   const body = await r.text();

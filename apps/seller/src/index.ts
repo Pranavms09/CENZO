@@ -10,6 +10,7 @@ import { serve, type Service } from "./service.js";
 import { ping } from "./services/ping.js";
 import { rate } from "./services/rate.js";
 import { books } from "./services/books.js";
+import { summarize } from "./services/summarize.js";
 
 assertTestnetEnv();
 
@@ -29,7 +30,8 @@ const port = Number(process.env.PORT ?? 4021);
 const BY_SELLER: Record<string, Service[]> = {
   data: [rate],
   scraping: [books],
-  inference: [],
+  // Key read only when this seller runs; other sellers never need it.
+  inference: sellerId === "inference" ? [summarize(requireEnv("GEMINI_API_KEY"))] : [],
   adversarial: [], // Phase 4
 };
 const services: Service[] = [ping(sellerId), ...BY_SELLER[sellerId]];
