@@ -43,8 +43,16 @@ function toLedgerRow(e: any): LedgerRow {
     tx_hash: e.tx_hash || null,
     status: e.status,
     reason: e.reason ?? null,
-    latency_ms: Number(e.latency_ms ?? 0),
+    // Registry sends NULL latency as 0 (Number(r.latency_ms ?? 0)); no real call takes 0 ms, so 0 = unknown.
+    latency_ms: e.latency_ms == null || Number(e.latency_ms) === 0 ? null : Number(e.latency_ms),
   };
+}
+
+// Registry GET /ledger/summary (apps/registry/src/index.ts): all-time totals, units as integer strings.
+interface LedgerSummary {
+  total_calls: number;
+  total_paid_units: string;
+  by_status: Record<string, { count: number; units: string }>;
 }
 
 const DataChip: React.FC<{ live: boolean; empty?: boolean }> = ({ live, empty }) => (
@@ -80,11 +88,20 @@ export const App: React.FC = () => {
   const [tasks] = useState(INITIAL_TASKS);
   const [isPolling, setIsPolling] = useState(true);
 
-  // Buyer address from env or default generated address
-  const buyerAddress = "0x938D48ab044F3Ad16e52d5E1970CDDf741e91f34";
-
   // 'live' once the registry answered; on a later failed poll the last live rows stay.
   const [dataSource, setDataSource] = useState<'live' | 'sample'>('sample');
+  const [summary, setSummary] = useState<LedgerSummary | null>(null);
+  const live = dataSource === 'live';
+
+  // Buyer address: most frequent buyer in live rows, else the sample default
+  const buyerAddress = useMemo(() => {
+    const counts = new Map<string, number>();
+    if (live) for (const r of ledger) if (r.buyer) counts.set(r.buyer, (counts.get(r.buyer) ?? 0) + 1);
+    let best = "0x938D48ab044F3Ad16e52d5E1970CDDf741e91f34";
+    let max = 0;
+    for (const [addr, n] of counts) if (n > max) [best, max] = [addr, n];
+    return best;
+  }, [live, ledger]);
 
   // Real-time backend ledger polling check if VITE_API_BASE_URL exists
   useEffect(() => {
@@ -100,6 +117,14 @@ export const App: React.FC = () => {
           if (Array.isArray(entries)) {
             setLedger(entries.map(toLedgerRow));
             setDataSource('live');
+            // Summary failure only drops back to row-based tiles.
+            try {
+              const sres = await fetch(`${apiBase}/ledger/summary`);
+              const s = sres.ok ? await sres.json() : null;
+              setSummary(s && /^\d+$/.test(String(s.total_paid_units)) && Number.isInteger(s.total_calls) ? s : null);
+            } catch {
+              setSummary(null);
+            }
           }
         }
       } catch (err) {
@@ -128,6 +153,13 @@ export const App: React.FC = () => {
   }, [ledger]);
 
   const successCount = useMemo(() => ledger.filter(r => r.status === 'paid').length, [ledger]);
+
+  // KPI sources: all-time summary when live and available, else the loaded rows.
+  const fromSummary = live && summary !== null;
+  const kpiSettledUnits = fromSummary ? BigInt(summary.total_paid_units) : totalSettledUsdcUnits;
+  const kpiPaidCount = fromSummary ? summary.by_status.paid?.count ?? 0 : successCount;
+  const kpiTotalCalls = fromSummary ? summary.total_calls : ledger.length;
+  const servicesSeen = useMemo(() => new Set(ledger.map(r => r.service_id)).size, [ledger]);
 
   const navItems: NavItem<Tab>[] = [
     { id: 'ledger', label: 'Payment Ledger', icon: Layers, count: ledger.length },
@@ -170,10 +202,10 @@ export const App: React.FC = () => {
               <span>USDC</span>
             </div>
             <div className="stat-value accent">
-              ${formatUsdc(totalSettledUsdcUnits)}
+              ${formatUsdc(kpiSettledUnits)}
             </div>
             <div className="stat-sub">
-              {totalSettledUsdcUnits.toString()} base units
+              {kpiSettledUnits.toString()} base units
             </div>
           </div>
 
@@ -183,13 +215,27 @@ export const App: React.FC = () => {
               <span>2xx</span>
             </div>
             <div className="stat-value">
-              {successCount} <span className="stat-value-dim">/ {ledger.length}</span>
+              {kpiPaidCount} <span className="stat-value-dim">/ {kpiTotalCalls}</span>
             </div>
             <div className="stat-sub">
-              {ledger.length > 0 ? ((successCount / ledger.length) * 100).toFixed(1) : 0}% success
+              {kpiTotalCalls > 0 ? ((kpiPaidCount / kpiTotalCalls) * 100).toFixed(1) : 0}% success
             </div>
           </div>
 
+          {live ? (
+          <div className="stat-card">
+            <div className="stat-label">
+              <span>Services seen</span>
+              <span>Ledger</span>
+            </div>
+            <div className="stat-value">
+              {servicesSeen}
+            </div>
+            <div className="stat-sub">
+              Distinct services, last {ledger.length} calls
+            </div>
+          </div>
+          ) : (
           <div className="stat-card">
             <div className="stat-label">
               <span>Sellers</span>
@@ -202,6 +248,7 @@ export const App: React.FC = () => {
               Price + payTo verified per call
             </div>
           </div>
+          )}
 
           <div className="stat-card">
             <div className="stat-label">
@@ -217,11 +264,17 @@ export const App: React.FC = () => {
           </div>
         </section>
         )}
+        {activeTab === 'ledger' && live && (
+          <p className="stat-sub" style={{ marginTop: '-16px', marginBottom: '24px' }}>
+            {fromSummary ? 'All-time totals' : `Last ${ledger.length} calls`}
+          </p>
+        )}
 
         {/* Tab View Render */}
         {activeTab === 'ledger' && (
           <LedgerView 
             ledger={ledger} 
+            live={live}
             onRefresh={() => {
               // Simulated fresh poll
               setIsPolling(true);

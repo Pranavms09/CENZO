@@ -138,7 +138,7 @@ export const TaskView: React.FC<TaskViewProps> = ({ tasks, ledger }) => {
                         {row.service_id} &rarr; <span style={{ color: 'var(--text-muted)' }}>{row.seller_id}</span>
                       </div>
                       <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-                        Listed: ${formatUsdc(row.listed_units)} USDC &bull; Latency: {row.latency_ms}ms
+                        Listed: ${formatUsdc(row.listed_units)} USDC &bull; Latency: {row.latency_ms == null ? '—' : `${row.latency_ms}ms`}
                       </div>
                     </div>
                   </div>
