@@ -19,7 +19,7 @@ const CHUNK_SIZE = 150n;
 
 function parseAddress(v: string): Address {
   if (!/^0x[0-9a-fA-F]{40}$/.test(v)) {
-    console.error(`FATAL: invalid address ${v}`);
+    console.error(`FATAL: invalid address format: ${v}`);
     process.exit(1);
   }
   return v as Address;
@@ -33,9 +33,19 @@ function parseArgs(): { sinceBlock: bigint | null; buyer: Address } {
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === "--since-block" && args[i + 1]) {
-      sinceBlock = BigInt(args[++i]);
+      const val = args[++i];
+      if (!/^\d+$/.test(val)) {
+        console.error(`FATAL: --since-block must be a non-negative integer, got '${val}'`);
+        process.exit(1);
+      }
+      sinceBlock = BigInt(val);
     } else if (arg.startsWith("--since-block=")) {
-      sinceBlock = BigInt(arg.split("=")[1]);
+      const val = arg.split("=")[1];
+      if (!/^\d+$/.test(val)) {
+        console.error(`FATAL: --since-block must be a non-negative integer, got '${val}'`);
+        process.exit(1);
+      }
+      sinceBlock = BigInt(val);
     } else if (arg === "--buyer" && args[i + 1]) {
       buyerAddr = parseAddress(args[++i]);
     } else if (arg.startsWith("--buyer=")) {
@@ -55,6 +65,7 @@ function parseArgs(): { sinceBlock: bigint | null; buyer: Address } {
 
 async function fetchTransfersChunked(buyer: Address, fromBlock: bigint, toBlock: bigint) {
   const allTransfers: Array<{ tx: string; to: Address; value: bigint }> = [];
+  const seenEvents = new Set<string>();
   
   for (let start = fromBlock; start <= toBlock; start += CHUNK_SIZE) {
     const end = start + CHUNK_SIZE - 1n > toBlock ? toBlock : start + CHUNK_SIZE - 1n;
@@ -66,7 +77,11 @@ async function fetchTransfersChunked(buyer: Address, fromBlock: bigint, toBlock:
       toBlock: end,
     });
     for (const l of logs) {
-      allTransfers.push({ tx: l.transactionHash!, to: l.args.to!, value: l.args.value! });
+      const eventKey = `${l.transactionHash}-${l.logIndex}`;
+      if (!seenEvents.has(eventKey)) {
+        seenEvents.add(eventKey);
+        allTransfers.push({ tx: l.transactionHash!, to: l.args.to!, value: l.args.value! });
+      }
     }
   }
 
@@ -77,6 +92,11 @@ async function main() {
   const { sinceBlock: requestedBlock, buyer } = parseArgs();
 
   const currentBlock = await chain.getBlockNumber();
+  if (requestedBlock !== null && requestedBlock > currentBlock) {
+    console.error(`FATAL: --since-block (${requestedBlock}) is greater than latest block (${currentBlock})`);
+    process.exit(1);
+  }
+
   // Default to recent 100 blocks if --since-block is not provided
   const sinceBlock = requestedBlock ?? (currentBlock > 100n ? currentBlock - 100n : 0n);
 
@@ -84,7 +104,7 @@ async function main() {
   console.log(`Buyer:       ${buyer}`);
   console.log(`Block Range: ${sinceBlock} .. ${currentBlock} (latest)`);
 
-  // 1. Fetch on-chain Transfer events in RPC-compliant chunks
+  // 1. Fetch on-chain Transfer events in RPC-compliant chunks with deduplication
   const onChainTransfers = await fetchTransfersChunked(buyer, sinceBlock, currentBlock);
   let chainUnits = 0n;
   for (const t of onChainTransfers) {

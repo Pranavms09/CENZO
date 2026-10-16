@@ -48,6 +48,11 @@ async function testBadListings() {
     { name: "invalid category rejected", patch: { category: "financial_advice" } },
     { name: "invalid method rejected", patch: { method: "DELETE" } },
     { name: "malformed JSON schema rejected", patch: { input_schema: { type: "unknown_primitive_type" } } },
+    { name: "array input_schema rejected", patch: { input_schema: ["not", "an", "object"] } },
+    { name: "array output_schema rejected", patch: { output_schema: [] } },
+    { name: "ftp protocol endpoint rejected", patch: { endpoint_url: "ftp://example.com/api" } },
+    { name: "javascript protocol endpoint rejected", patch: { endpoint_url: "javascript:alert(1)" } },
+    { name: "empty host endpoint rejected", patch: { endpoint_url: "http://" } },
   ];
 
   for (const c of badCases) {
@@ -71,7 +76,6 @@ async function testBadListings() {
 
 async function testGoodListingAndSearch() {
   const goodService = {
-    id: "test-fx-rates-" + Date.now(),
     name: "Test FX Rates",
     category: "data",
     endpoint_url: `http://localhost:4021/rate-test-${Date.now()}`,
@@ -104,10 +108,16 @@ async function testGoodListingAndSearch() {
     fail("Register valid service", `expected 201, got ${res.status}: ${txt}`);
   }
   const created = await res.json();
-  if (created.id !== goodService.id || created.price_units !== "3000") {
-    fail("Register valid service", `mismatched created record: ${JSON.stringify(created)}`);
+  if (!created.id || !/^[0-9a-f-]{36}$/i.test(created.id)) {
+    fail("Register valid service", `expected server-generated UUID id, got ${created.id}`);
   }
-  pass("POST /services creates new valid listing with 201");
+  if (created.price_units !== "3000") {
+    fail("Register valid service", `mismatched price_units: ${created.price_units}`);
+  }
+  if (!created.created_at || created.reputation.calls !== 0 || created.reputation.success_rate !== null) {
+    fail("Register valid service", `invalid server-controlled fields: ${JSON.stringify(created)}`);
+  }
+  pass("POST /services creates new valid listing with 201 and server-controlled UUID");
 
   // Fetch by ID
   const getRes = await fetch(`${REGISTRY_URL}/services/${created.id}`);
@@ -127,16 +137,15 @@ async function testGoodListingAndSearch() {
 }
 
 async function testLedgerAndReputation() {
-  const serviceId = "rep-test-service-" + Date.now();
   const testBuyer = "0x938D48ab044F3Ad16e52d5E1970CDDf741e91f34";
+  const serviceName = "Reputation Test Service " + Date.now();
 
   // Register service
-  await fetch(`${REGISTRY_URL}/services`, {
+  const regRes = await fetch(`${REGISTRY_URL}/services`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      id: serviceId,
-      name: "Reputation Test Service",
+      name: serviceName,
       category: "scraping",
       endpoint_url: `http://localhost:4022/test-rep-${Date.now()}`,
       method: "GET",
@@ -148,12 +157,14 @@ async function testLedgerAndReputation() {
       output_schema: { type: "object" },
     }),
   });
+  const regData = await regRes.json();
+  const serviceId = regData.id;
 
   // Insert 2 paid calls (latencies 200, 300) and 1 failed call (latency 500)
   await insertLedgerEntry({
     buyer: testBuyer,
     serviceId: serviceId,
-    serviceName: "Reputation Test Service",
+    serviceName: serviceName,
     listedPrice: "5000",
     askedPrice: "5000",
     amountPaid: "5000",
@@ -165,7 +176,7 @@ async function testLedgerAndReputation() {
   await insertLedgerEntry({
     buyer: testBuyer,
     serviceId: serviceId,
-    serviceName: "Reputation Test Service",
+    serviceName: serviceName,
     listedPrice: "5000",
     askedPrice: "5000",
     amountPaid: "5000",
@@ -177,7 +188,7 @@ async function testLedgerAndReputation() {
   await insertLedgerEntry({
     buyer: testBuyer,
     serviceId: serviceId,
-    serviceName: "Reputation Test Service",
+    serviceName: serviceName,
     listedPrice: "5000",
     askedPrice: "5000",
     amountPaid: "0",

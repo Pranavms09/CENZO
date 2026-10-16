@@ -97,7 +97,8 @@ async function main() {
   let registeredCount = 0;
 
   for (const s of sellers) {
-    const sellerUrl = `http://localhost:${s.port}`;
+    const defaultUrl = `http://localhost:${s.port}`;
+    const sellerUrl = process.env[`SELLER_${s.id.toUpperCase()}_URL`] ?? defaultUrl;
     const liveSchema = await tryFetchSchema(sellerUrl);
 
     let payTo: string;

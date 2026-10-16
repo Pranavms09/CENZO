@@ -69,8 +69,8 @@ app.get("/health", (_req: Request, res: Response) => {
   res.json({ ok: true, service: "registry", network: NETWORK });
 });
 
-// Helper: Calculate reputation for a service ID
-async function getServiceReputation(serviceId: string): Promise<{ calls: number; success_rate: number | null; median_latency_ms: number | null }> {
+// Helper: Calculate reputation for a service ID or service name
+async function getServiceReputation(serviceId: string, serviceName?: string): Promise<{ calls: number; success_rate: number | null; median_latency_ms: number | null }> {
   // Evaluated calls: paid, paid_output_rejected, failed_not_charged
   const { rows } = await db().query<{
     total_calls: string;
@@ -82,8 +82,8 @@ async function getServiceReputation(serviceId: string): Promise<{ calls: number;
        COUNT(*) FILTER (WHERE status = 'paid') AS paid_calls,
        ARRAY_AGG(latency_ms ORDER BY latency_ms) FILTER (WHERE status IN ('paid', 'paid_output_rejected', 'failed_not_charged')) AS latencies
      FROM ledger_entries
-     WHERE service_id = $1`,
-    [serviceId]
+     WHERE service_id = $1 OR ($2::text IS NOT NULL AND (service_id = $2 OR service_name = $2))`,
+    [serviceId, serviceName ?? null]
   );
 
   const total = Number(rows[0]?.total_calls ?? 0);
@@ -175,7 +175,15 @@ app.post("/services", async (req: Request, res: Response) => {
   }
 
   // Endpoint URL check - NOTE: Never fetch the URL during registration (SSRF defense)
-  if (typeof b.endpoint_url !== "string" || !/^https?:\/\/[^\s$.?#].[^\s]*$/i.test(b.endpoint_url)) {
+  try {
+    const parsedUrl = new URL(b.endpoint_url);
+    if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+      throw new Error("Protocol must be http or https");
+    }
+    if (!parsedUrl.hostname) {
+      throw new Error("Missing hostname");
+    }
+  } catch {
     res.status(400).json({ 
       error: "invalid_endpoint_url", 
       details: "endpoint_url must be a valid HTTP or HTTPS URL" 
@@ -192,8 +200,8 @@ app.post("/services", async (req: Request, res: Response) => {
     return;
   }
 
-  // Validate input_schema as valid JSON Schema
-  if (!b.input_schema || typeof b.input_schema !== "object") {
+  // Validate input_schema as valid JSON Schema (must be an object, not array or primitive)
+  if (!b.input_schema || typeof b.input_schema !== "object" || Array.isArray(b.input_schema)) {
     res.status(400).json({ 
       error: "invalid_input_schema", 
       details: "input_schema must be a valid JSON Schema object" 
@@ -210,8 +218,8 @@ app.post("/services", async (req: Request, res: Response) => {
     return;
   }
 
-  // Validate output_schema as valid JSON Schema
-  if (!b.output_schema || typeof b.output_schema !== "object") {
+  // Validate output_schema as valid JSON Schema (must be an object, not array or primitive)
+  if (!b.output_schema || typeof b.output_schema !== "object" || Array.isArray(b.output_schema)) {
     res.status(400).json({ 
       error: "invalid_output_schema", 
       details: "output_schema must be a valid JSON Schema object" 
@@ -228,8 +236,9 @@ app.post("/services", async (req: Request, res: Response) => {
     return;
   }
 
-  const id = (typeof b.id === "string" && b.id.trim()) ? b.id.trim() : crypto.randomUUID();
-  const description = typeof b.description === "string" ? b.description : "";
+  // Server always generates its own ID and timestamp; client overrides are ignored
+  const id = crypto.randomUUID();
+  const description = typeof b.description === "string" ? b.description.slice(0, 2000) : "";
 
   try {
     const { rows } = await db().query(
@@ -266,7 +275,7 @@ app.post("/services", async (req: Request, res: Response) => {
     );
 
     const s = rows[0];
-    const rep = await getServiceReputation(s.id);
+    const rep = await getServiceReputation(s.id, s.name);
 
     res.status(201).json({
       id: s.id,
@@ -314,7 +323,7 @@ app.get("/services", async (req: Request, res: Response) => {
     // Compute reputation for each service
     const services = await Promise.all(
       rows.map(async (s) => {
-        const rep = await getServiceReputation(s.id);
+        const rep = await getServiceReputation(s.id, s.name);
         return {
           id: s.id,
           name: s.name,
@@ -366,7 +375,7 @@ app.get("/services/:id", async (req: Request, res: Response) => {
       return;
     }
     const s = rows[0];
-    const rep = await getServiceReputation(s.id);
+    const rep = await getServiceReputation(s.id, s.name);
 
     res.json({
       id: s.id,
@@ -431,11 +440,9 @@ app.get("/ledger/summary", async (_req: Request, res: Response) => {
   try {
     const { rows } = await db().query(`
       SELECT 
-        COUNT(*)::text AS total_calls,
-        COALESCE(SUM(amount_paid), 0)::text AS total_paid_units,
         status,
         COUNT(*)::text AS status_count,
-        COALESCE(SUM(amount_paid), 0)::text AS status_units
+        COALESCE(SUM(amount_paid) FILTER (WHERE status IN ('paid', 'paid_output_rejected')), 0)::text AS status_units
       FROM ledger_entries
       GROUP BY status
     `);
@@ -454,8 +461,12 @@ app.get("/ledger/summary", async (_req: Request, res: Response) => {
       const c = Number(r.status_count);
       const u = BigInt(r.status_units);
       total_calls += c;
-      total_paid_units += u;
-      by_status[r.status] = { count: c, units: u.toString() };
+      if (r.status === "paid" || r.status === "paid_output_rejected") {
+        total_paid_units += u;
+        by_status[r.status] = { count: c, units: u.toString() };
+      } else {
+        by_status[r.status] = { count: c, units: "0" };
+      }
     }
 
     res.json({

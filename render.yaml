@@ -61,8 +61,6 @@ services:
         value: https://x402.org/facilitator
       - key: SELLER_DATA_ADDRESS
         sync: false
-      - key: SELLER_DATA_PRIVATE_KEY
-        sync: false
 
   # 3. Seller - Scraping (Books Catalog)
   - type: web
@@ -89,8 +87,6 @@ services:
       - key: FACILITATOR_URL
         value: https://x402.org/facilitator
       - key: SELLER_SCRAPING_ADDRESS
-        sync: false
-      - key: SELLER_SCRAPING_PRIVATE_KEY
         sync: false
 
   # 4. Seller - Neural Inference (Gemini 2.5 Flash)
@@ -122,8 +118,6 @@ services:
       - key: GEMINI_API_KEY
         sync: false
       - key: SELLER_INFERENCE_ADDRESS
-        sync: false
-      - key: SELLER_INFERENCE_PRIVATE_KEY
         sync: false
 
   # 5. Buyer Service / Agent API
