@@ -159,10 +159,13 @@ export const App: React.FC = () => {
   const kpiSettledUnits = fromSummary ? BigInt(summary.total_paid_units) : totalSettledUsdcUnits;
   const kpiPaidCount = fromSummary ? summary.by_status.paid?.count ?? 0 : successCount;
   const kpiTotalCalls = fromSummary ? summary.total_calls : ledger.length;
+  const includesRejected = fromSummary
+    ? (summary.by_status.paid_output_rejected?.count ?? 0) > 0
+    : ledger.some(r => r.status === 'paid_output_rejected');
   const servicesSeen = useMemo(() => new Set(ledger.map(r => r.service_id)).size, [ledger]);
 
   const navItems: NavItem<Tab>[] = [
-    { id: 'ledger', label: 'Payment Ledger', icon: Layers, count: ledger.length },
+    { id: 'ledger', label: 'Payment Ledger', icon: Layers, count: fromSummary ? summary.total_calls : ledger.length },
     { id: 'registry', label: 'Service Registry', icon: Database, count: services.length },
     { id: 'reputation', label: 'Reputation', icon: Shield, count: reputations.length },
     { id: 'tasks', label: 'Task Inspector', icon: Bot, count: tasks.length },
@@ -207,6 +210,7 @@ export const App: React.FC = () => {
             <div className="stat-sub">
               {kpiSettledUnits.toString()} base units
             </div>
+            {includesRejected && <div className="stat-sub">Includes paid_output_rejected</div>}
           </div>
 
           <div className="stat-card">
@@ -256,10 +260,10 @@ export const App: React.FC = () => {
               <span>EIP-3009</span>
             </div>
             <div className="stat-value stat-value-sm">
-              Locked
+              Tested
             </div>
             <div className="stat-sub">
-              Sig hash + nonce claimed
+              see docs/test-results/replay.json
             </div>
           </div>
         </section>
@@ -275,6 +279,7 @@ export const App: React.FC = () => {
           <LedgerView 
             ledger={ledger} 
             live={live}
+            totals={fromSummary ? { calls: summary.total_calls, paidCalls: summary.by_status.paid?.count ?? 0, paidUnits: summary.total_paid_units } : null}
             onRefresh={() => {
               // Simulated fresh poll
               setIsPolling(true);

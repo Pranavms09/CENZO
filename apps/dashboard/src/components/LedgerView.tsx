@@ -11,9 +11,10 @@ interface LedgerViewProps {
   onRefresh: () => void;
   isPolling?: boolean;
   live?: boolean; // live registry rows carry no seller or task id
+  totals?: { calls: number; paidCalls: number; paidUnits: string } | null; // all-time, from /ledger/summary
 }
 
-export const LedgerView: React.FC<LedgerViewProps> = ({ ledger, onRefresh, isPolling = true, live = false }) => {
+export const LedgerView: React.FC<LedgerViewProps> = ({ ledger, onRefresh, isPolling = true, live = false, totals = null }) => {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [sellerFilter, setSellerFilter] = useState<string>('all');
   const [taskFilter, setTaskFilter] = useState<string>('all');
@@ -325,30 +326,39 @@ export const LedgerView: React.FC<LedgerViewProps> = ({ ledger, onRefresh, isPol
         {/* Footer Totals Banner */}
         <div className="table-footer-totals">
           <div className="totals-group">
+            {live && (
+              <div className="total-item">
+                <span className="total-item-label">{totals ? 'All-time' : `Last ${totalCallCount} calls`}</span>
+              </div>
+            )}
             <div className="total-item">
               <span className="total-item-label">Total Calls:</span>
-              <span className="total-item-value">{totalCallCount}</span>
+              <span className="total-item-value">{totals ? totals.calls : totalCallCount}</span>
             </div>
             <div className="total-item">
               <span className="total-item-label">Success Rate:</span>
               <span className="total-item-value">
-                {totalCallCount > 0 ? ((successfulCalls / totalCallCount) * 100).toFixed(1) : 0}%
+                {totals
+                  ? (totals.calls > 0 ? ((totals.paidCalls / totals.calls) * 100).toFixed(1) : 0)
+                  : (totalCallCount > 0 ? ((successfulCalls / totalCallCount) * 100).toFixed(1) : 0)}%
               </span>
             </div>
             <div className="total-item">
               <span className="total-item-label">Sum Paid (USDC):</span>
               <span className="total-item-value" style={{ color: '#10b981', fontSize: '1rem' }}>
-                ${formatUsdc(totalPaidUnits)}
+                ${formatUsdc(totals ? totals.paidUnits : totalPaidUnits)}
               </span>
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <span className="reconcile-pill" title="Cryptographically verified against Base Sepolia Transfer events">
-              <CheckCircle2 size={13} />
-              Reconciliation Invariant: PASS (Exact BigInt Match)
-            </span>
-          </div>
+          {!live && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <span className="reconcile-pill">
+                <CheckCircle2 size={13} />
+                Reconciliation: sample data
+              </span>
+            </div>
+          )}
         </div>
       </div>
     </div>
