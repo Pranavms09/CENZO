@@ -11,7 +11,7 @@ import { sameOffer } from "../offer.js";
 import { adaptInput, maxBatch, rank, type Listing } from "../listing.js";
 import type { Chain } from "../chain.js";
 import { memoryStore } from "../store.js";
-import { buyWithFailover } from "../executor.js";
+import { buyWithFailover, needBooks, needRate, needSummaries, type Step } from "../executor.js";
 import { FAKE_TX, paidSeen, startStub, stubListing } from "./stubs.js";
 
 let failures = 0;
@@ -226,6 +226,24 @@ for (const name of ["overpriced", "otherpayto", "otherasset", "othernetwork", "n
   const strikes = new Set<string>();
   const res = await buyWithFailover([stubListing(PORT, "error500")], { page: 1 }, { budget: b, sem: new Semaphore(1), strikes, run: { id: "unit" }, deps: d, steps: [], pending: [] });
   check(!res.ok && d.store.intents.size === 2 && strikes.size === 0 && b.reserved === 0n && b.spent === 0n, "not-charged failure retried once, not struck");
+}
+
+// Unreadable output: passes the listed schema, lacks what the pipeline needs -> paid_output_rejected, struck, fail over.
+{
+  const d = deps(never);
+  const b = new Budget(5000n);
+  const strikes = new Set<string>();
+  const loose = { output_schema: { type: "object" } };
+  const bad = stubListing(PORT, "nobooks", { ...loose, reputation: { calls: 0, success_rate: null, median_latency_ms: 1 } });
+  const good = stubListing(PORT, "books", { ...loose, reputation: { calls: 0, success_rate: null, median_latency_ms: 9 } });
+  const steps: Step[] = [];
+  const res = await buyWithFailover([bad, good], { page: 1 }, { budget: b, sem: new Semaphore(1), strikes, run: { id: "unit" }, deps: d, steps, pending: [] }, needBooks);
+  const rows = [...d.store.ledger.values()];
+  check(res.ok && res.listing.id === "stub-books" && strikes.has(bad.pay_to.toLowerCase()) && b.spent === 2000n &&
+    rows.map((r) => r.status).join() === "paid_output_rejected,paid" && /output unusable: no books/.test(rows[0].reason ?? "") &&
+    steps[0].status === "paid_output_rejected" && rows.length === 2, "unreadable output: rejected (same row), struck, re-bought");
+  check(needRate({ rate: 0 }) !== null && needRate({ rate: 83.1 }) === null, "needRate");
+  check(needSummaries(2)({ summaries: [{ index: 0, summary: "x" }] }) !== null && needSummaries(2)({ summaries: [{ index: 0, summary: "a" }, { index: 1, summary: "b" }] }) === null, "needSummaries checks every text");
 }
 
 server.close();

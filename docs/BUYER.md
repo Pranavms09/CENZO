@@ -48,6 +48,8 @@ Guards (no browser token): `budget_units` 1..`MAX_TASK_BUDGET_UNITS` (200000), `
 | 4xx/5xx (not 402), no header | `authorizationState`: unused `failed_not_charged` (release, late re-check at `validBefore+10s`); used `paid` |
 | timeout, network error, 402, 2xx without success header | `settlement_unknown`; reservation held; poll until used (`paid`) or expired + 10 s (`failed_not_charged`) |
 
+Schema-valid output the pipeline cannot use (no books with title and price, no positive rate, a missing summary) is also `paid_output_rejected` (same ledger row, reason `output unusable: ...`), struck, fail over.
+
 `failed_not_charged` gets one retry with a new signature; then fail over. Late re-check that finds the authorisation used corrects the same ledger row to `paid`.
 
 ## Selection

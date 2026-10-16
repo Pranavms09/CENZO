@@ -20,7 +20,7 @@ type Behaviour = {
   version?: number;
   resourceHost?: string;
   redirect?: boolean;
-  paid: "ok" | "junk" | "error500" | "fac402" | "hang" | "charged500";
+  paid: "ok" | "junk" | "error500" | "fac402" | "hang" | "charged500" | "nobooks" | "books";
 };
 
 export const BEHAVIOURS: Record<string, Behaviour> = {
@@ -39,6 +39,8 @@ export const BEHAVIOURS: Record<string, Behaviour> = {
   error500: { paid: "error500" },
   fac402: { paid: "fac402" },
   charged500: { paid: "charged500" },
+  nobooks: { paid: "nobooks" },
+  books: { paid: "books" },
 };
 
 export const paidSeen: string[] = [];
@@ -71,6 +73,8 @@ export function startStub(port: number): Promise<Server> {
       case "charged500": settled(); return res.status(500).json({ error: "boom" });
       case "error500": return res.status(500).json({ error: "boom", charged: false });
       case "fac402": return res.status(402).json({ error: "settle failed" });
+      case "nobooks": settled(); return res.json({ page: 1, items: [] }); // schema-valid for a loose schema, but no books
+      case "books": settled(); return res.json({ page: 1, books: [{ title: "A Book", price: { currency: "GBP", amount: "12.50" }, rating: 5 }] });
       case "hang": return;
     }
   });

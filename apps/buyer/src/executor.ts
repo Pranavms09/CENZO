@@ -46,8 +46,11 @@ const stepOf = (l: Listing, o: Outcome, why: string): Step => ({
   service_name: l.name, seller: sellerKey(l), status: o.status, units: o.paid.toString(), tx_hash: o.tx, reason: o.reason, why,
 });
 
-/** Try ranked candidates in order until one returns valid output. Junk, bad 402s and failures fail over. */
-export async function buyWithFailover(candidates: Listing[], canonical: Record<string, unknown>, ctx: Ctx): Promise<Bought> {
+/** Problem with schema-valid output that the pipeline still cannot use, or null if usable. */
+export type Usable = (data: unknown) => string | null;
+
+/** Try ranked candidates in order until one returns usable output. Junk, unreadable output, bad 402s and failures fail over. */
+export async function buyWithFailover(candidates: Listing[], canonical: Record<string, unknown>, ctx: Ctx, usable: Usable = () => null): Promise<Bought> {
   const reasons: string[] = [];
   let budgetBlocked = false;
   for (const { listing: l, why } of rank(candidates)) {
@@ -75,7 +78,17 @@ export async function buyWithFailover(candidates: Listing[], canonical: Record<s
       ctx.steps.push(step);
       // Late re-check may turn this not-charged row into paid; refresh the step when it does.
       if (a.lateCheck) void a.lateCheck.then(() => Object.assign(step, stepOf(l, a, why)));
-      if (a.status === "paid" && a.data !== undefined) return { ok: true, listing: l, data: a.data, why };
+      if (a.status === "paid" && a.data !== undefined) {
+        const problem = usable(a.data);
+        if (!problem) return { ok: true, listing: l, data: a.data, why };
+        // Passed the listed schema but lacks what the pipeline needs: paid, rejected, not used.
+        a.status = "paid_output_rejected";
+        a.reason = `output unusable: ${problem}`;
+        a.data = undefined;
+        a.strike = true;
+        await ctx.deps.store.updateLedger(a.ledgerId, { status: a.status, reason: a.reason });
+        Object.assign(step, stepOf(l, a, why));
+      }
       reasons.push(`${l.name}: ${a.status}${a.reason ? ` (${a.reason})` : ""}`);
       if (a.strike) { ctx.strikes.add(sellerKey(l)); break; }
       if (a.status === "refused" && a.reason?.startsWith("budget:")) { budgetBlocked = true; break; }
@@ -110,6 +123,20 @@ function convert(pence: bigint, rate: number): string {
   return `${v / 100n}.${(v % 100n).toString().padStart(2, "0")}`;
 }
 
+// What each stage needs from a seller's output, beyond its own schema.
+export const needBooks: Usable = (d) => (booksFrom(d).length ? null : "no books with a title and a price");
+export const needRate: Usable = (d) => {
+  const rate = (d as { rate?: unknown })?.rate;
+  return typeof rate === "number" && Number.isFinite(rate) && rate > 0 ? null : "no positive numeric rate";
+};
+export const needSummaries = (n: number): Usable => (d) => {
+  const s = (d as { summaries?: unknown })?.summaries;
+  if (!Array.isArray(s)) return "no summaries array";
+  const idx = new Set(s.filter((x) => typeof x?.summary === "string" && x.summary.trim() && Number.isInteger(x.index)).map((x) => x.index));
+  for (let i = 0; i < n; i++) if (!idx.has(i)) return `missing summary for text ${i}`;
+  return null;
+};
+
 export async function runPipeline(run: Run, spec: TaskSpec, maxConcurrency: number, registry: Registry, deps: PayDeps): Promise<void> {
   const ctx: Ctx = {
     budget: run.budget, sem: new Semaphore(maxConcurrency), strikes: new Set(), steps: run.steps, pending: [],
@@ -142,7 +169,7 @@ export async function runPipeline(run: Run, spec: TaskSpec, maxConcurrency: numb
   const facts: { scrape: string[]; rate?: string; summarize?: string } = { scrape: [] };
 
   // 1. Scrape pages in parallel (bounded by the semaphore inside buyWithFailover).
-  const pages = await Promise.all(spec.pages.map((p) => buyWithFailover(lists.scraping, { page: p }, ctx)));
+  const pages = await Promise.all(spec.pages.map((p) => buyWithFailover(lists.scraping, { page: p }, ctx, needBooks)));
   let books: Book[] = [];
   pages.forEach((r, i) => {
     if (r.ok) { books.push(...booksFrom(r.data)); facts.scrape.push(`page ${spec.pages[i]} from ${r.listing.name}`); }
@@ -157,8 +184,8 @@ export async function runPipeline(run: Run, spec: TaskSpec, maxConcurrency: numb
   // 3. FX rate, only if there is something to convert.
   let rate: number | undefined;
   if (books.length) {
-    const r = await buyWithFailover(lists.data, { base: spec.currency.base, quote: spec.currency.quote }, ctx);
-    if (r.ok && typeof (r.data as { rate?: unknown }).rate === "number") { rate = (r.data as { rate: number }).rate; facts.rate = r.listing.name; }
+    const r = await buyWithFailover(lists.data, { base: spec.currency.base, quote: spec.currency.quote }, ctx, needRate);
+    if (r.ok) { rate = (r.data as { rate: number }).rate; facts.rate = r.listing.name; }
     else missing.push({ what: `${spec.currency.base}/${spec.currency.quote} rate`, units: price(top("data")), budget: !r.ok && r.budgetBlocked });
   } else if (!missing.length) {
     missing.push({ what: "books matching the filter", units: 0n, budget: false });
@@ -172,9 +199,9 @@ export async function runPipeline(run: Run, spec: TaskSpec, maxConcurrency: numb
   const batches: number[][] = [];
   for (let i = 0; i < texts.length; i += batch) batches.push(texts.slice(i, i + batch).map((_, j) => i + j));
   await Promise.all(batches.map(async (idx) => {
-    const r = await buyWithFailover(lists.inference, { texts: idx.map((i) => texts[i]) }, ctx);
-    const got = r.ok ? (r.data as { summaries?: { index: number; summary: string }[] }).summaries : undefined;
-    if (r.ok && Array.isArray(got)) {
+    const r = await buyWithFailover(lists.inference, { texts: idx.map((i) => texts[i]) }, ctx, needSummaries(idx.length));
+    const got = r.ok ? (r.data as { summaries: { index: number; summary: string }[] }).summaries : undefined;
+    if (r.ok && got) {
       for (const s of got) if (Number.isInteger(s.index) && s.index >= 0 && s.index < idx.length) summaries[idx[s.index]] = String(s.summary);
       facts.summarize = r.listing.name;
     } else missing.push({ what: `summary of ${idx.length} text(s)`, units: price(top("inference")), budget: !r.ok && r.budgetBlocked });
