@@ -14,8 +14,8 @@
     "scan": "sh scripts/scan.sh",
     "wallets": "tsx scripts/gen-wallets.ts",
     "balance": "tsx scripts/check-balance.ts",
-    "seller": "npm run start -w apps/seller",
-    "ping": "npm run ping -w apps/buyer",
+    "seller": "tsx apps/seller/src/index.ts",
+    "ping": "tsx apps/buyer/src/ping.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {

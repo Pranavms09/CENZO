@@ -3,6 +3,8 @@ export const NETWORK = "eip155:84532" as const;
 export const CHAIN_ID = 84532;
 export const USDC = "0x036CbD53842c5426634e7929541eC2318f3dCF7e" as const;
 export const USDC_DECIMALS = 6;
+// EIP-712 domain of Base Sepolia USDC; required in AssetAmount.extra for EIP-3009 signing.
+export const USDC_EIP712 = { name: "USDC", version: "2" } as const;
 export const FACILITATOR_URL = "https://x402.org/facilitator";
 export const RPC_URL = "https://sepolia.base.org";
 export const EXPLORER_TX = "https://sepolia.basescan.org/tx/";
