@@ -17,8 +17,8 @@ A marketplace where AI agents pay other agents per request in testnet USDC, usin
 |---|---|---|
 | 0 | One real x402 payment end to end | Done |
 | 1 | Postgres, replay protection, no-charge-on-failure, 3 sellers | Done |
-| 2 | Registry API, `GET /ledger` | Next |
-| 3 | Buyer agent (budget, price check, output validation, reputation) | Planned |
+| 2 | Registry API, `GET /ledger` | In progress (teammate) |
+| 3 | Buyer agent (budget, price check, output validation, failover) | Done |
 | 4 | Adversarial sellers, judged-test runners, reconciliation | Planned |
 | 5 | React dashboard on Cloudflare Pages | Planned |
 | 6 | Render deploy, CORS | Planned |
@@ -67,6 +67,15 @@ Other sellers: `SELLER_ID=scraping PORT=4022 npm run seller`, `SELLER_ID=inferen
 | `npm run typecheck` | TypeScript types |
 | `npm run scan` | No secrets in files, git history, logs or build output |
 
+Buyer agent ([docs/BUYER.md](docs/BUYER.md)):
+
+```sh
+npm -w @agent/buyer run fixture                 # listings from running sellers' /schema
+npm -w @agent/buyer run test:unit               # no network
+npm -w @agent/buyer run test:live -- happy      # also: budget, price, junk, standard
+REGISTRY_FIXTURE=1 npm -w @agent/buyer start    # API on :4030
+```
+
 Replay and failure tests use real Base Sepolia payments and need a running seller and a funded buyer. Point them at other routes with env vars, for example:
 
 ```sh
@@ -79,7 +88,7 @@ Knobs: `SELLER_URL`, `TEST_PATH`, `TEST_BODY` (JSON, makes it a POST), `TEST_PAY
 
 ```
 apps/seller       Express seller, one codebase, role from SELLER_ID
-apps/buyer        Phase 0 paying client (agent comes in Phase 3)
+apps/buyer        buyer agent + API (Phase 3), Phase 0 ping client
 apps/registry     Phase 2 (empty)
 apps/dashboard    Phase 5 (empty)
 packages/shared   chain constants, env guards, Postgres, JSON Schema

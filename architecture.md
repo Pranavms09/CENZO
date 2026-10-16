@@ -12,7 +12,7 @@ Pay-per-call agent marketplace on x402 v2, Base Sepolia. npm workspaces monorepo
          +-------------------+---------------------+
          |                                         |
 +--------v--------+   GET /services        +-------v--------+
-| Registry API    |<-----------------------| Buyer agent    |   (planned)
+| Registry API    |<-----------------------| Buyer agent    |   (built, P3)
 | (planned)       |   GET /ledger          | task + budget  |
 +--------+--------+                        +---+-------+----+
          |                                     |       | x402: 402 -> sign -> retry
@@ -36,7 +36,7 @@ Pay-per-call agent marketplace on x402 v2, Base Sepolia. npm workspaces monorepo
 |---|---|---|---|
 | Seller | `apps/seller` | Built | Express server. One codebase; `SELLER_ID` picks services and payTo. Replay guard, x402 paywall, schema-checked handlers. |
 | Buyer (Phase 0 client) | `apps/buyer/src/ping.ts` | Built | Decode 402, check amount/asset/network/payTo, pay once, print tx link. |
-| Buyer agent + API | `apps/buyer` | Planned (P3) | Task parsing, selection, budget, price check, output check, ledger, explanation. |
+| Buyer agent + API | `apps/buyer` | Built (P3) | Task parsing, selection, budget, price check, output check, ledger, explanation. See [docs/BUYER.md](docs/BUYER.md). |
 | Registry | `apps/registry` | Empty (P2) | Service listings, search, `GET /ledger`. |
 | Dashboard | `apps/dashboard` | Empty (P5) | Ledger, registry search, reputation. |
 | Shared | `packages/shared` | Built | Constants and env guards (`index.ts`), Postgres pool, migrations, claims (`db.ts`), Ajv compile (`schema.ts`). |
@@ -83,7 +83,7 @@ Buyer                   Seller                       Facilitator        Chain
 
 Settle failure: body dropped, 402 returned, no money moved; claim stays consumed so a retry needs a new signature.
 
-## 5. Planned buyer flow (Phase 3)
+## 5. Buyer flow (Phase 3, built)
 
 1. LLM parses task into required capabilities (no spending decisions).
 2. Query registry; rank candidates by reputation, then price.
@@ -97,7 +97,7 @@ Settle failure: body dropped, 402 returned, no money moved; claim stays consumed
 - No user accounts. A request is authorised by a valid EIP-3009 authorisation for the exact price, asset, network and payTo; the facilitator verifies it.
 - Sellers hold only public addresses. The buyer key lives in `.env` locally and Render env vars later; never in the frontend.
 - Upstream content (scraped HTML, texts to summarise, LLM output) is untrusted: schemas bound every output; prompt marks texts as data.
-- Postgres is the single source for claims (and later ledger). Claims never released.
+- Postgres holds claims, `ledger_entries` and buyer-only `payment_intents`. Claims never released.
 - Dashboard is read-only and public; it only calls registry/buyer read APIs.
 
 ## 7. Deployment (planned, Phase 6)

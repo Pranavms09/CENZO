@@ -1,0 +1,63 @@
+# Buyer Agent (Phase 3)
+
+Code: `apps/buyer/src`. Spends real testnet USDC, so correctness beats features.
+
+## API (`server.ts`, default port 4030)
+
+| Route | Notes |
+|---|---|
+| `POST /tasks {task, budget_units, max_concurrency?, spec?}` | `202 {run_id}`. `spec` skips the LLM. |
+| `GET /tasks/:run_id` | `{run_id, status, budget_units, reserved_units, spent_units, steps[], explanation, stop_reason, result}` |
+| `GET /health` | buyer address, active runs |
+
+Status: `running`, `done`, `stopped_budget`, `failed`. Step status: ledger status, `settlement_unknown`, `estimate`.
+
+Guards (no browser token): `budget_units` 1..`MAX_TASK_BUDGET_UNITS` (200000), `max_concurrency` 1..10, `MAX_CONCURRENT_RUNS` (3), `TASKS_PER_IP_PER_MIN` (5), CORS from `CORS_ORIGINS`.
+
+## Modules
+
+| File | Role |
+|---|---|
+| `budget.ts` | `Budget` (sync `reserve`, `release`, `commit`, `lateCharge`), `Semaphore` |
+| `offer.ts` | Price check of a decoded 402 against the listing; `sameOffer` |
+| `pay.ts` | One attempt: unpaid 402, check, reserve, sign, intent row, paid call, outcome |
+| `chain.ts` | `authorizationState`, `AuthorizationUsed` lookup, Transfer check |
+| `store.ts` | `ledger_entries`, `payment_intents` (Postgres); memory store for tests |
+| `listing.ts` | Listing shape, validity, input adapter with aliases, `maxBatch`, ranking |
+| `registry.ts` | `REGISTRY_URL` or `REGISTRY_FIXTURE=1` (`fixtures/services.json`) |
+| `spec.ts` | `TaskSpec` schema; Gemini parse (task text treated as data) |
+| `executor.ts` | Pipeline and failover |
+| `explain.ts` | Template explanation from ledger facts (no LLM numbers) |
+| `recover.ts` | On start, resolves `pending` intents against chain |
+
+## Money rules
+
+- Integer base units only. `reserved + spent <= budget` always (`lateCharge` is the only exception and is reported).
+- Reserve the asked amount (≤ listed) after the price check, before signing. Refusal or confirmed not-charged: release. Paid: commit. Unknown: hold.
+- Price check refuses: x402Version ≠ 2, scheme ≠ exact, network, asset (must be Base Sepolia USDC and listed asset), payTo ≠ listed, amount > listed or > 100000, `maxTimeoutSeconds` > 300, `resource.url` host ≠ listed host, no matching `accepts` entry, any redirect.
+- The signed `accepted` offer must equal the checked one; authorisation `from/to/value` must match.
+- Intent row written before the paid request.
+
+## Outcomes after paying
+
+| Response | Result |
+|---|---|
+| `PAYMENT-RESPONSE` success, 200, valid output | `paid`, data used |
+| same, invalid output | `paid_output_rejected`, data dropped, seller struck, fail over |
+| same, non-200 | `paid`, no output, struck |
+| 4xx/5xx (not 402), no header | `authorizationState`: unused `failed_not_charged` (release, late re-check at `validBefore+10s`); used `paid` |
+| timeout, network error, 402, 2xx without success header | `settlement_unknown`; reservation held; poll until used (`paid`) or expired + 10 s (`failed_not_charged`) |
+
+`failed_not_charged` gets one retry with a new signature; then fail over. Late re-check that finds the authorisation used corrects the same ledger row to `paid`.
+
+## Selection
+
+Valid listings only, minus struck sellers and incompatible input schemas. Rank by `price × (calls+2) / (successes+1)`, then median latency, then price. Canonical inputs: scraping `{page}`, data `{base, quote}`, inference `{texts}`; aliases `pageNumber`, `from`, `to`, `text`. GET sends query strings, POST JSON.
+
+## Pipeline
+
+Estimate, scrape pages (parallel), filter and sort locally, one FX call, summaries batched to the listing's `maxItems`, combine. A budget refusal records a `refused` row, the run continues with what fits and ends `stopped_budget` with the shortfall.
+
+## Tests
+
+`npm -w @agent/buyer run test:unit` (no network), `test:store` (Postgres), `test:live -- happy|budget|price|junk|standard` (real USDC; sellers on 4021-4023, fixture from `npm -w @agent/buyer run fixture`).
