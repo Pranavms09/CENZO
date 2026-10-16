@@ -26,7 +26,7 @@ Phase 3 (buyer agent, `apps/buyer`) built and tested. Phase 2 (registry) is with
 - Deduplicated: reconcile (3 copies into `packages/shared/src/reconcile.ts`), budget and price-check logic, schema-to-listing mapping (fixture now snapshots the registry).
 
 ## Dashboard redesign (branch `feat/dashboard-redesign`)
-- Stitch project `1599445023679210204` ("Cenzo Ledger" design system: near-black, emerald accent, Space Grotesk/Inter/JetBrains Mono). Screens: 5 dashboard pages + landing (v1 full page, v2 per-section).
+- Stitch project `1599445023679210204`, design system "Cenzo Ledger".
 - Built: sidebar shell (`Sidebar.tsx` replaces `Header.tsx`), per-page header, KPI strip on Ledger only, flat tokens in `index.css`. `tsc` + `vite build` pass; 5 tabs checked at 1440px and 390px (no horizontal overflow).
 - Landing (`Landing.tsx`) at `#/`, dashboard at `#/dashboard/<tab>` (hash routes, no router dep). Built from Stitch full-page screen; verified routes + 390px.
 
