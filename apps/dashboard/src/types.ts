@@ -62,3 +62,52 @@ export interface TaskItem {
   ledger_ids: (string | number)[];
   explanation: string;
 }
+
+export interface StepItem {
+  n: number;
+  title: string;
+  body: string;
+  cost: string;
+  status?: 'pending' | 'running' | 'success' | 'refused' | 'rejected' | 'failed';
+}
+
+export interface GuardItem {
+  id: string;
+  name: string;
+  cls: string;
+  state: string;
+  rule: string;
+  last: string;
+}
+
+export interface StretchFeature {
+  id: string;
+  name: string;
+  body: string;
+  action: string;
+}
+
+export interface FlowStep {
+  n: number;
+  who: string;
+  what: string;
+}
+
+export interface PolicySettings {
+  maxPerCallUsdc: number;
+  dailyCapUsdc: number;
+  requireApprovalAboveUsdc: number;
+  allowedNetworks: string[];
+}
+
+export interface DisputeItem {
+  id: string;
+  rowId: number | string;
+  seller: string;
+  service: string;
+  amountUnits: string;
+  reason: string;
+  status: 'open' | 'investigating' | 'refunded' | 'rejected';
+  createdAt: string;
+}
+
