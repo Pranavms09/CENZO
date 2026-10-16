@@ -16,11 +16,17 @@ Phase 3 (buyer agent, `apps/buyer`) built and tested. Phase 2 (registry) is with
 - API: caps, CORS allow-list, rate limit, LLM parse ignored injected payment instruction.
 - Earlier: seller replay/failure tests, `npm run scan` clean.
 
+## Phase 3.5 (branch `a/buyer`)
+- Done: reconcile breakdown, branch, contract alignment (`endpoint_url`, `success_rate`), unusable-output rejection, dev console, `apps/facilitator` (offline tests pass), `docs/API_CONTRACT.md`.
+- Pending: facilitator live tests (load 20+5, replay, failure, happy, budget, junk via `FACILITATOR_URL=http://localhost:4040`). Gas wallet `0xE349DACE04863f62ADaE4e0d70C0993DF2844793` has 0 ETH.
+
 ## Blockers
-- `docs/BRIEF.md` and `docs/API_CONTRACT.md` missing: ledger columns and listing shape follow the Phase 3 brief; confirm with Teammate B (migration numbering may collide on merge).
-- Public facilitator intermittently fails settle; buyer marks `settlement_unknown`, waits ~70 s, then retries.
+- Facilitator gas wallet unfunded.
+- No registry on any branch yet; buyer uses the fixture.
+- `docs/BRIEF.md` missing.
+- Public facilitator intermittently fails settle; buyer waits ~70 s, then retries.
 
 ## Next
-1. Reconcile listing shape and migrations with Teammate B's registry; switch from fixture to `REGISTRY_URL`.
-2. Phase 4: adversarial sellers, 9 test runners, reconcile script.
-3. Phase 5: dashboard.
+1. Fund the gas wallet; run the facilitator live suite.
+2. Hand `docs/API_CONTRACT.md` to Teammate B; switch buyer to `REGISTRY_URL` when the registry lands.
+3. Phase 4 is owned by Teammates B and D.
