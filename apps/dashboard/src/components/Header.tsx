@@ -1,15 +1,14 @@
 import React from 'react';
-import { Sun, Moon, Copy, Check, Radio, ExternalLink, ArrowLeft, Bot } from 'lucide-react';
+import { Sun, Moon, Copy, Check, Radio, ShieldCheck, ExternalLink } from 'lucide-react';
 import { shortAddress, EXPLORER_ADDR_BASE } from '../utils/format';
 
 interface HeaderProps {
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
   buyerAddress: string;
-  onGoToWelcome?: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ theme, onToggleTheme, buyerAddress, onGoToWelcome }) => {
+export const Header: React.FC<HeaderProps> = ({ theme, onToggleTheme, buyerAddress }) => {
   const [copied, setCopied] = React.useState(false);
 
   const handleCopy = () => {
@@ -22,48 +21,26 @@ export const Header: React.FC<HeaderProps> = ({ theme, onToggleTheme, buyerAddre
     <header className="header-wrapper">
       <div className="header-content">
         <div className="brand-section">
-          {onGoToWelcome && (
-            <button
-              id="header-back-to-welcome-btn"
-              onClick={onGoToWelcome}
-              className="back-welcome-btn"
-              title="Return to 3D Robot Welcome Dashboard"
-              aria-label="Return to Welcome Page"
-            >
-              <ArrowLeft size={15} />
-              <span>Welcome</span>
-            </button>
-          )}
-
-          <div
-            className="brand-logo-clickable"
-            onClick={onGoToWelcome}
-            role="button"
-            tabIndex={0}
-            title="CENZO Workspace"
-          >
-            <div className="logo-badge" title="CENZO Workspace">
-              <Bot size={20} color="#ffffff" />
+          <div className="logo-badge" title="Cenzo">
+            ⚔️
+          </div>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <h1 className="brand-title">Cenzo</h1>
+              <span className="network-chip" title="Active Chain: Base Sepolia Testnet">
+                <span className="pulse-dot"></span>
+                Base Sepolia (84532)
+              </span>
             </div>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <h1 className="brand-title">CENZO</h1>
-                <span className="brand-sub-badge">STUDIO</span>
-                <span className="network-chip" title="Active Chain: Base Sepolia Testnet">
-                  <span className="pulse-dot"></span>
-                  Base Sepolia (84532)
-                </span>
-              </div>
-              <div className="brand-tagline">
-                Autonomous x402 AI Agent Micro-Economy & Verification Ledger
-              </div>
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+              Autonomous x402 AI Agent Micro-Economy & Verification Ledger
             </div>
           </div>
         </div>
 
         <div className="header-right">
           <div className="facilitator-indicator" title="Connected to Coinbase x402 Facilitator">
-            <Radio size={13} color="#00BFD6" />
+            <Radio size={13} color="#10b981" />
             <span>Facilitator: <strong style={{ color: 'var(--text-primary)' }}>x402.org</strong></span>
           </div>
 
@@ -86,7 +63,7 @@ export const Header: React.FC<HeaderProps> = ({ theme, onToggleTheme, buyerAddre
               title="Copy Buyer Address"
               aria-label="Copy Buyer Address"
             >
-              {copied ? <Check size={12} color="#00BFD6" /> : <Copy size={12} />}
+              {copied ? <Check size={12} color="#10b981" /> : <Copy size={12} />}
             </button>
           </div>
 
@@ -104,5 +81,3 @@ export const Header: React.FC<HeaderProps> = ({ theme, onToggleTheme, buyerAddre
     </header>
   );
 };
-
-export default Header;
