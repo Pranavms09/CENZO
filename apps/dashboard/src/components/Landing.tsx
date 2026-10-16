@@ -1,15 +1,15 @@
 import React from 'react';
-import { ArrowRight, Github, Search, Receipt, PenLine, CheckCircle2, Wallet, ShieldCheck, Repeat, Ban, FileWarning, ExternalLink } from 'lucide-react';
+import { ArrowRight, Github, Wallet, ShieldCheck, Repeat, Ban, FileWarning, ExternalLink } from 'lucide-react';
 import { INITIAL_LEDGER } from '../mockData';
 import { formatUsdc, EXPLORER_TX_BASE } from '../utils/format';
 
 const REPO_URL = 'https://github.com/Pranavms09/Kurukshetra---The-Arena';
 
 const STEPS = [
-  { icon: Search, title: 'Discover', body: 'Agent queries the registry for a service, its price and payTo.', code: 'GET /registry' },
-  { icon: Receipt, title: 'Quote', body: 'Seller answers 402. Buyer checks price, asset and payTo against its limits.', code: '402 · amount 1000' },
-  { icon: PenLine, title: 'Pay', body: 'Buyer signs an EIP-3009 USDC transfer and retries the request.', code: 'PAYMENT-SIGNATURE' },
-  { icon: CheckCircle2, title: 'Settle on 2xx', body: 'Only a 2xx response settles. 4xx or 5xx costs nothing.', code: '200 OK · settled' },
+  { title: 'Discover', tag: 'Registry', body: 'Agent queries the registry.', code: 'GET /registry' },
+  { title: 'Quote', tag: 'Challenge', body: 'Seller answers 402 with a price; buyer checks it against its max.', code: '402 · amount 1000' },
+  { title: 'Pay', tag: 'EIP-3009', body: 'Buyer signs a USDC transfer authorization and retries.', code: 'PAYMENT-SIGNATURE' },
+  { title: 'Settle', tag: 'Finalized', body: 'Only a 2xx response settles.', highlight: 'Failures cost nothing.', code: '200 OK · settled' },
 ];
 
 const GUARANTEES = [
@@ -29,152 +29,183 @@ const SELLER_SNIPPET = `export const ping = (sellerId: string): Service => ({
   handler: async () => ({ pong: true, seller: sellerId }),
 });`;
 
+const NavLinks = () => (
+  <>
+    <a href="#/dashboard/registry">Registry</a>
+    <a href="#/dashboard/ledger">Ledger</a>
+    <a href="#/dashboard/tester">Testbench</a>
+  </>
+);
+
+const Brand = () => (
+  <a href="#/" className="lp-brand">
+    <span className="lp-brand-dot" aria-hidden="true" />
+    Cenzo
+  </a>
+);
+
 export const Landing: React.FC = () => {
   const preview = INITIAL_LEDGER.slice(0, 5);
 
   return (
-    <div className="landing">
-      <nav className="landing-nav">
-        <a href="#/" className="brand-section">
-          <span className="logo-badge" aria-hidden="true" />
-          <span className="brand-title">Cenzo</span>
-        </a>
-        <div className="landing-nav-links">
-          <a href="#/dashboard/registry">Registry</a>
-          <a href="#/dashboard/ledger">Ledger</a>
-          <a href="#/dashboard/tester">Testbench</a>
-          <a href={REPO_URL} target="_blank" rel="noopener noreferrer">GitHub</a>
-        </div>
-        <div className="landing-nav-right">
-          <span className="network-chip"><span className="pulse-dot" />Base Sepolia · testnet</span>
-          <a href="#/dashboard" className="btn-primary">Open dashboard</a>
-        </div>
-      </nav>
+    <div className="lp">
+      {/* §01 Hero: centered-low text over the receipt photograph */}
+      <section className="lp-hero">
+        <img className="lp-hero-img" src="/landing/hero-receipt.jpg" alt="" aria-hidden="true" />
+        <div className="lp-hero-shade" aria-hidden="true" />
+        <span className="lp-hero-numeral" aria-hidden="true">402</span>
 
-      <header className="landing-hero">
-        <div className="landing-hero-copy">
-          <span className="landing-eyebrow">x402 v2 · USDC · EIP-3009</span>
-          <h1 className="landing-h1">Agents that pay per call. <span>Never for failures.</span></h1>
-          <p className="landing-lead">
-            Cenzo lets AI agents discover paid APIs, check the price, pay in USDC over HTTP 402,
-            and settle only when the seller returns a 2xx.
-          </p>
-          <div className="landing-cta-row">
-            <a href="#/dashboard" className="btn-primary">Open dashboard <ArrowRight size={16} /></a>
-            <a href="#/dashboard/tester" className="btn-ghost">Run the 402 testbench</a>
+        <nav className="lp-nav">
+          <Brand />
+          <div className="lp-nav-links"><NavLinks /></div>
+          <div className="lp-nav-right">
+            <span className="network-chip"><span className="pulse-dot" />Base Sepolia · testnet</span>
+            <a href="#/dashboard" className="lp-btn-outline">Open dashboard</a>
+          </div>
+        </nav>
+
+        <div className="lp-hero-copy">
+          <span className="lp-eyebrow lp-eyebrow-spaced">x402 v2 · USDC · EIP-3009</span>
+          <h1 className="lp-h1">Agents pay per call.<br />Never for failures.</h1>
+          <p className="lp-hero-sub">Price checked, signed, settled only on 2xx.</p>
+          <div className="lp-cta-row">
+            <a href="#/dashboard" className="lp-btn-pill">Open dashboard</a>
+            <a href="#/dashboard/tester" className="lp-link">Run the 402 testbench <ArrowRight size={16} /></a>
           </div>
         </div>
 
-        <div className="landing-terminal" aria-label="Example x402 exchange">
-          <div className="landing-terminal-bar"><span /><span /><span /><em>x402 handshake</em></div>
-          <pre>
-<span className="t-dim">$</span> GET /ping{'\n'}
-<span className="t-amber">← 402 Payment Required</span>{'\n'}
-<span className="t-dim">  PAYMENT-REQUIRED</span>{'\n'}
-{'    '}scheme  exact{'\n'}
-{'    '}network eip155:84532{'\n'}
-{'    '}amount  1000 <span className="t-dim">($0.001000 USDC)</span>{'\n'}
-<span className="t-ok">✓ price 1000 ≤ max 2000</span>{'\n'}
-{'\n'}
-<span className="t-dim">$</span> GET /ping <span className="t-dim">+ PAYMENT-SIGNATURE</span>{'\n'}
-<span className="t-ok">← 200 OK · settled</span>{'\n'}
-{'  '}{'{'} "pong": true {'}'}
-          </pre>
+        <div className="lp-hero-meta">
+          <span>HTTP 402 // RFC 9110</span>
+          <span>Base Sepolia · eip155:84532</span>
         </div>
-      </header>
-
-      <section className="landing-strip" aria-label="Protocol facts">
-        <div><strong>1000</strong><span>base units = $0.001 per call</span></div>
-        <div><strong>0</strong><span>charged on seller failure</span></div>
-        <div><strong>EIP-3009</strong><span>signed, replay-locked</span></div>
-        <div><strong>84532</strong><span>Base Sepolia only</span></div>
       </section>
 
-      <section className="landing-section">
-        <span className="landing-eyebrow">How a call settles</span>
-        <h2 className="landing-h2">Four steps. One receipt.</h2>
-        <ol className="landing-steps">
-          {STEPS.map(({ icon: Icon, title, body, code }, i) => (
-            <li key={title} className={i === STEPS.length - 1 ? 'is-final' : ''}>
-              <div className="landing-step-head">
-                <span className="landing-step-num">0{i + 1}</span>
-                <Icon size={18} strokeWidth={1.5} />
-              </div>
-              <h3>{title}</h3>
-              <p>{body}</p>
-              <code>{code}</code>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className="landing-section">
-        <span className="landing-eyebrow">Guarantees</span>
-        <h2 className="landing-h2">What the buyer refuses to do.</h2>
-        <div className="landing-bento">
-          {GUARANTEES.map(({ icon: Icon, title, body, large }) => (
-            <div key={title} className={`landing-tile ${large ? 'is-large' : ''}`}>
-              <Icon size={20} strokeWidth={1.5} />
-              <h3>{title}</h3>
-              <p>{body}</p>
+      {/* §02 Settlement: offset vertical timeline on a dotted grid */}
+      <section className="lp-section lp-dots">
+        <div className="lp-wrap lp-settle">
+          <div className="lp-settle-copy">
+            <span className="lp-tag">§02 — Settlement</span>
+            <h2 className="lp-h2">Four steps.<br />One receipt.</h2>
+            <p className="lp-body">
+              A deterministic sequence built on HTTP 402. The buyer commits funds only after the
+              seller delivers a 2xx response.
+            </p>
+            <div className="lp-failsafe">
+              <div><span>Fail-safe guarantee</span><span className="lp-accent">Zero cost on failure</span></div>
+              <p>4xx and 5xx responses never settle. Unsettled authorizations expire at validBefore.</p>
             </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="landing-section">
-        <div className="landing-section-head">
-          <div>
-            <span className="landing-eyebrow">Ledger</span>
-            <h2 className="landing-h2">Every call leaves a receipt.</h2>
           </div>
-          <a href="#/dashboard/ledger" className="btn-ghost">View full ledger <ArrowRight size={14} /></a>
-        </div>
-        <div className="table-container">
-          <table className="data-table">
-            <thead>
-              <tr><th>Service</th><th>Seller</th><th>Paid (USDC)</th><th>Status</th><th>Tx</th></tr>
-            </thead>
-            <tbody>
-              {preview.map(row => (
-                <tr key={row.id}>
-                  <td className="mono-text">{row.service_id}</td>
-                  <td className="mono-text">{row.seller_id}</td>
-                  <td className="mono-text">${formatUsdc(row.paid_units)}</td>
-                  <td><span className={`status-badge ${row.status}`}>{row.status.replace(/_/g, ' ')}</span></td>
-                  <td>
-                    {row.tx_hash ? (
-                      <a className="tx-link" href={`${EXPLORER_TX_BASE}${row.tx_hash}`} target="_blank" rel="noopener noreferrer">
-                        {row.tx_hash.slice(0, 8)}…{row.tx_hash.slice(-6)} <ExternalLink size={11} />
-                      </a>
-                    ) : <span className="mono-text t-dim">—</span>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+
+          <ol className="lp-timeline">
+            {STEPS.map((s, i) => {
+              const last = i === STEPS.length - 1;
+              return (
+                <li key={s.title} className={last ? 'is-final' : ''}>
+                  <span className="lp-node">0{i + 1}</span>
+                  <div className="lp-step">
+                    <div className="lp-step-text">
+                      <h3>{s.title} <span className="lp-step-tag">{s.tag}</span></h3>
+                      <p>{s.body} {s.highlight && <span className="lp-accent">{s.highlight}</span>}</p>
+                    </div>
+                    <code className="lp-chip">{s.code}</code>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
         </div>
       </section>
 
-      <section className="landing-section landing-sellers">
-        <div>
-          <span className="landing-eyebrow">For sellers</span>
-          <h2 className="landing-h2">Wrap an endpoint. Get paid per request.</h2>
-          <p className="landing-lead">
-            Declare a price in USDC base units and an output schema. The seller settles only when the handler
-            returns 2xx, so failures never charge the buyer.
-          </p>
-          <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="btn-ghost"><Github size={15} /> View source</a>
+      {/* §03 Guarantees: gapless bento */}
+      <section className="lp-section lp-surface">
+        <div className="lp-wrap">
+          <div className="lp-center-head">
+            <span className="lp-tag">§03 — Guarantees</span>
+            <h2 className="lp-h2">What the buyer refuses to do.</h2>
+          </div>
+          <div className="lp-bento">
+            {GUARANTEES.map(({ icon: Icon, title, body, large }) => (
+              <div key={title} className={`lp-tile ${large ? 'is-large' : ''}`}>
+                <Icon size={20} strokeWidth={1.5} />
+                <h3>{title}</h3>
+                <p>{body}</p>
+              </div>
+            ))}
+          </div>
         </div>
-        <pre className="landing-code">{SELLER_SNIPPET}</pre>
       </section>
 
-      <footer className="landing-footer">
-        <div className="brand-section">
-          <span className="logo-badge" aria-hidden="true" />
-          <span className="brand-title">Cenzo</span>
+      {/* §04 Ledger: table left, caption right */}
+      <section className="lp-section lp-gradient">
+        <div className="lp-wrap lp-ledger">
+          <div className="table-container lp-ledger-table">
+            <table className="data-table">
+              <thead>
+                <tr><th>Service</th><th>Seller</th><th>Paid (USDC)</th><th>Status</th><th>Tx</th></tr>
+              </thead>
+              <tbody>
+                {preview.map(row => (
+                  <tr key={row.id}>
+                    <td className="mono-text">{row.service_id}</td>
+                    <td className="mono-text">{row.seller_id}</td>
+                    <td className="mono-text">${formatUsdc(row.paid_units)}</td>
+                    <td><span className={`status-badge ${row.status}`}>{row.status.replace(/_/g, ' ')}</span></td>
+                    <td>
+                      {row.tx_hash ? (
+                        <a className="tx-link" href={`${EXPLORER_TX_BASE}${row.tx_hash}`} target="_blank" rel="noopener noreferrer">
+                          {row.tx_hash.slice(0, 8)}…{row.tx_hash.slice(-6)} <ExternalLink size={11} />
+                        </a>
+                      ) : <span className="mono-text lp-dim">—</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="lp-ledger-copy">
+            <span className="lp-tag">§04 — Ledger</span>
+            <h2 className="lp-h2">Every call leaves a receipt.</h2>
+            <p className="lp-body">Each payment links to BaseScan. Refusals and failures are logged with the reason.</p>
+            <a href="#/dashboard/ledger" className="lp-btn-outline">View live ledger</a>
+            <span className="lp-live"><span className="pulse-dot" />Sample data · Base Sepolia</span>
+          </div>
         </div>
-        <span className="landing-footer-note">Testnet only · Base Sepolia 84532 · No real funds.</span>
+      </section>
+
+      {/* §05 Sellers: server-rack photo canvas, text bottom-left, code top-right */}
+      <section className="lp-sellers">
+        <img className="lp-sellers-img" src="/landing/sellers-rack.jpg" alt="" aria-hidden="true" loading="lazy" />
+        <div className="lp-sellers-shade" aria-hidden="true" />
+        <div className="lp-wrap lp-sellers-inner">
+          <div className="lp-code-panel">
+            <div className="lp-code-bar"><span /><span /><span /><em>apps/seller/src/services/ping.ts</em></div>
+            <pre>{SELLER_SNIPPET}</pre>
+          </div>
+          <div className="lp-sellers-copy">
+            <span className="lp-tag lp-tag-pill"><span className="pulse-dot" />§05 — Sellers</span>
+            <h2 className="lp-h2 lp-h2-lg">Wrap an endpoint.<br />Get paid per request.</h2>
+            <p className="lp-body">Declare a price in USDC base units and an output schema. Settles only when you return 2xx.</p>
+            <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="lp-link lp-link-accent">Read the seller source <ArrowRight size={16} /></a>
+          </div>
+        </div>
+      </section>
+
+      {/* §06 Closing CTA + footer */}
+      <section className="lp-closing lp-dots">
+        <div className="lp-closing-glow" aria-hidden="true" />
+        <span className="lp-tag lp-tag-pill"><span className="pulse-dot" />§06</span>
+        <h2 className="lp-h2 lp-h2-xl">Send your agent its first 402.</h2>
+        <p className="lp-body">USDC micropayments on Base Sepolia. No charge on failure, a receipt for every call.</p>
+        <div className="lp-cta-row">
+          <a href="#/dashboard" className="lp-btn-pill">Open dashboard <ArrowRight size={18} /></a>
+          <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="lp-btn-outline lp-btn-round"><Github size={18} /> View on GitHub</a>
+        </div>
+      </section>
+
+      <footer className="lp-footer">
+        <Brand />
+        <div className="lp-nav-links"><NavLinks /></div>
+        <span className="lp-footer-note"><span className="pulse-dot" />Testnet only · Base Sepolia 84532 · No real funds.</span>
       </footer>
     </div>
   );
