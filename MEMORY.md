@@ -1,12 +1,22 @@
 # MEMORY
 
-- Purpose: pay-per-call agent marketplace on x402 v2, Base Sepolia only (`eip155:84532`). Brief: `docs/BRIEF.md` (not yet added).
+## Project
+- Pay-per-call agent marketplace on x402 v2, Base Sepolia only (`eip155:84532`). Kurukshetra 24h hackathon; 9 judged tests drive every decision (happy path, reconciliation, budget, price check, replay, seller failure, junk output, standard client, key hygiene).
+- Brief: `docs/BRIEF.md` (not yet added). Phases 0 to 6 in [docs/PRD.md](docs/PRD.md); stop after each phase and report.
 - State and next steps: [progress.md](progress.md). Architecture: [architecture.md](architecture.md). Specs: [docs/README.md](docs/README.md). Limits: `python3 scripts/check_docs.py`.
+
+## Decisions
 - Chain constants and money helpers: `packages/shared/src/index.ts`. Money is integer base units (6 decimals), never floats.
-- SDK: `@x402/*` pinned 2.28.0. Express middleware verifies, buffers the handler response, and settles only if status < 400; if settle fails the body is dropped. Phase 1 "no charge on failure" relies on handlers returning 4xx/5xx.
-- Price form: raw AssetAmount `{amount:"1000", asset: USDC, extra:{name:"USDC",version:"2"}}`. `extra` (EIP-712 domain) is mandatory with a raw AssetAmount; the SDK does not fill it.
-- Replay: claim (sig hash + EIP-3009 nonce) inserted before x402 middleware; claim never released. Settle failures from the public facilitator return 402 and move no money; tests retry with a fresh signature.
-- Sellers: one codebase, `apps/seller/src/services/*`; local ports data 4021, scraping 4022, inference 4023. Postgres on host port 5433 (5432 taken locally).
-- Run scripts from repo root (`npm run seller|ping|balance`): `dotenv/config` reads `.env` from cwd.
-- Secrets: keys only in `.env` (600, gitignored). `npm run scan` = `scripts/scan.sh` (committable files + full history). Pre-commit hook `.githooks/pre-commit`; gitleaks in `~/.local/bin`. Custom rule `evm-private-key` in `.gitleaks.toml` matches named keys only (bare 64-hex = tx hashes).
-- Pitfalls: never enumerate `process.env` for `*_ADDRESS` (picks up `DBUS_SESSION_BUS_ADDRESS`). Do not `pkill -f` a pattern that appears in your own shell command.
+- SDK: `@x402/*` pinned 2.28.0. Express middleware verifies, buffers the handler response, and settles only if status < 400; if settle fails the body is dropped. "No charge on failure" relies on handlers returning 4xx/5xx.
+- Price form: raw AssetAmount `{amount:"1000", asset: USDC, extra:{name:"USDC",version:"2"}}`. `extra` (EIP-712 domain) is mandatory; the SDK does not fill it.
+- Replay: claim (sig hash + EIP-3009 nonce) inserted before x402 middleware; claim never released.
+- Sellers: one codebase, `apps/seller/src/services/*`; local ports data 4021, scraping 4022, inference 4023. Postgres on host port 5433.
+- Buyer (planned): LLM only for task parsing and explanation; spending logic deterministic.
+- Deploy (planned): Render Blueprint backend, Cloudflare Pages frontend (`VITE_API_BASE_URL` only). No AWS.
+
+## Constraints and pitfalls
+- Run scripts from repo root: `dotenv/config` reads `.env` from cwd.
+- Secrets only in `.env` (600, gitignored). `npm run scan` before commits. Custom gitleaks rule `evm-private-key` matches named keys only (bare 64-hex = tx hashes).
+- Public facilitator settle failures return 402, no money moved; retry with fresh signature.
+- Never enumerate `process.env` for `*_ADDRESS` (picks up `DBUS_SESSION_BUS_ADDRESS`). Do not `pkill -f` a pattern in your own shell command.
+- Node 25 on dev box; switch to Node 22 LTS on odd errors.

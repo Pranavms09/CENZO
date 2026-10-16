@@ -1,15 +1,30 @@
-# Docs Index
+# Documentation Index
 
-| Doc | Content |
+Docs for the pay-per-call agent marketplace (x402 v2, Base Sepolia). Project overview and quick start: [../README.md](../README.md).
+
+## Read order
+
+1. [../MEMORY.md](../MEMORY.md): key decisions and pitfalls.
+2. [../progress.md](../progress.md): current phase, verified results, next steps.
+3. [../architecture.md](../architecture.md): components, request flows, trust boundaries.
+4. The spec below that matches your change.
+
+## Specifications
+
+| Doc | Read when |
 |---|---|
-| [PRD.md](PRD.md) | Product requirements |
-| [TRD.md](TRD.md) | Technical requirements |
-| [DESIGN.md](DESIGN.md) | Service model, error contract |
-| [DB-SCHEMA.md](DB-SCHEMA.md) | Tables and migrations |
-| [SECURITY.md](SECURITY.md) | Secrets, payment integrity |
-| [UI-UX.md](UI-UX.md) | Interfaces (no UI yet) |
-| [DOCUMENTATION-CHECKLIST.md](DOCUMENTATION-CHECKLIST.md) | Readiness |
+| [PRD.md](PRD.md) | Changing scope, prices, services, or anything a judged test covers |
+| [TRD.md](TRD.md) | Touching stack, x402 behaviour, env vars, ports, tests |
+| [DESIGN.md](DESIGN.md) | Adding a service, changing error codes, buyer modules |
+| [DB-SCHEMA.md](DB-SCHEMA.md) | Adding a migration or table |
+| [SECURITY.md](SECURITY.md) | Keys, scanning, replay, settlement order, deploy |
+| [UI-UX.md](UI-UX.md) | Building the dashboard |
+| [DOCUMENTATION-CHECKLIST.md](DOCUMENTATION-CHECKLIST.md) | Before closing a phase |
 
-Root: [CLAUDE.md](../CLAUDE.md), [MEMORY.md](../MEMORY.md), [architecture.md](../architecture.md), [progress.md](../progress.md).
+## Missing
 
-Check word limits: `python3 scripts/check_docs.py`.
+`docs/BRIEF.md` (hackathon brief, source of truth for scoring) is not in the repo yet.
+
+## Rules
+
+Word limits are hard caps (see [../CLAUDE.md](../CLAUDE.md)). Check with `python3 scripts/check_docs.py`. Update only the docs a change affects.
