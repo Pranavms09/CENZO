@@ -1,0 +1,154 @@
+# Render Blueprint for Kurukshetra Autonomous Agent Economy
+# Deploy with: Render Dashboard -> Blueprints -> Connect Repository
+version: "1"
+
+databases:
+  - name: agent-db
+    databaseName: agent
+    user: agent
+    plan: starter
+    region: oregon
+
+services:
+  # 1. Registry API
+  - type: web
+    name: agent-registry
+    env: node
+    plan: starter
+    region: oregon
+    buildCommand: npm install
+    startCommand: npm run registry
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: agent-db
+          property: connectionString
+      - key: NETWORK
+        value: eip155:84532
+      - key: CHAIN_ID
+        value: "84532"
+      - key: RPC_URL
+        value: https://sepolia.base.org
+      - key: FACILITATOR_URL
+        value: https://x402.org/facilitator
+      - key: CORS_ORIGINS
+        value: "*"
+
+  # 2. Seller - Market Data (ECB FX Rates)
+  - type: web
+    name: seller-data
+    env: node
+    plan: starter
+    region: oregon
+    buildCommand: npm install
+    startCommand: npm run seller
+    healthCheckPath: /health
+    envVars:
+      - key: SELLER_ID
+        value: data
+      - key: DATABASE_URL
+        fromDatabase:
+          name: agent-db
+          property: connectionString
+      - key: NETWORK
+        value: eip155:84532
+      - key: CHAIN_ID
+        value: "84532"
+      - key: RPC_URL
+        value: https://sepolia.base.org
+      - key: FACILITATOR_URL
+        value: https://x402.org/facilitator
+      - key: SELLER_DATA_ADDRESS
+        sync: false
+      - key: SELLER_DATA_PRIVATE_KEY
+        sync: false
+
+  # 3. Seller - Scraping (Books Catalog)
+  - type: web
+    name: seller-scraping
+    env: node
+    plan: starter
+    region: oregon
+    buildCommand: npm install
+    startCommand: npm run seller
+    healthCheckPath: /health
+    envVars:
+      - key: SELLER_ID
+        value: scraping
+      - key: DATABASE_URL
+        fromDatabase:
+          name: agent-db
+          property: connectionString
+      - key: NETWORK
+        value: eip155:84532
+      - key: CHAIN_ID
+        value: "84532"
+      - key: RPC_URL
+        value: https://sepolia.base.org
+      - key: FACILITATOR_URL
+        value: https://x402.org/facilitator
+      - key: SELLER_SCRAPING_ADDRESS
+        sync: false
+      - key: SELLER_SCRAPING_PRIVATE_KEY
+        sync: false
+
+  # 4. Seller - Neural Inference (Gemini 2.5 Flash)
+  - type: web
+    name: seller-inference
+    env: node
+    plan: starter
+    region: oregon
+    buildCommand: npm install
+    startCommand: npm run seller
+    healthCheckPath: /health
+    envVars:
+      - key: SELLER_ID
+        value: inference
+      - key: DATABASE_URL
+        fromDatabase:
+          name: agent-db
+          property: connectionString
+      - key: NETWORK
+        value: eip155:84532
+      - key: CHAIN_ID
+        value: "84532"
+      - key: RPC_URL
+        value: https://sepolia.base.org
+      - key: FACILITATOR_URL
+        value: https://x402.org/facilitator
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SELLER_INFERENCE_ADDRESS
+        sync: false
+      - key: SELLER_INFERENCE_PRIVATE_KEY
+        sync: false
+
+  # 5. Buyer Service / Agent API
+  - type: web
+    name: buyer-agent
+    env: node
+    plan: starter
+    region: oregon
+    buildCommand: npm install
+    startCommand: npm run ping
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: agent-db
+          property: connectionString
+      - key: NETWORK
+        value: eip155:84532
+      - key: CHAIN_ID
+        value: "84532"
+      - key: RPC_URL
+        value: https://sepolia.base.org
+      - key: FACILITATOR_URL
+        value: https://x402.org/facilitator
+      - key: BUYER_ADDRESS
+        sync: false
+      - key: BUYER_PRIVATE_KEY
+        sync: false
