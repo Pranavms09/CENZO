@@ -76,6 +76,8 @@ Append-only migrations in `packages/shared/src/db.ts`, run by `migrate()` at sta
 | `GEMINI_MODEL` | inference | No |
 | `DATABASE_URL` | seller, later registry/buyer | Yes (deploy) |
 | `SELLER_URL` | buyer scripts, tests | No |
+| `FACILITATOR_URL` | sellers (default x402.org) | No |
+| `FACILITATOR_PRIVATE_KEY`, `FACILITATOR_PAYTO_ALLOWLIST` | apps/facilitator | key: Yes |
 | `REGISTRY_URL` or `REGISTRY_FIXTURE=1` | buyer | No |
 | `MAX_TASK_BUDGET_UNITS`, `MAX_CONCURRENT_RUNS`, `TASKS_PER_IP_PER_MIN`, `CORS_ORIGINS` | buyer API | No |
 | `VITE_API_BASE_URL` (planned) | dashboard | No; nothing `VITE_*` may be secret |

@@ -5,7 +5,10 @@ export const USDC = "0x036CbD53842c5426634e7929541eC2318f3dCF7e" as const;
 export const USDC_DECIMALS = 6;
 // EIP-712 domain of Base Sepolia USDC; required in AssetAmount.extra for EIP-3009 signing.
 export const USDC_EIP712 = { name: "USDC", version: "2" } as const;
-export const FACILITATOR_URL = "https://x402.org/facilitator";
+export const DEFAULT_FACILITATOR_URL = "https://x402.org/facilitator";
+// Sellers settle through FACILITATOR_URL (env), e.g. our own apps/facilitator. Read at import time:
+// entry points import "dotenv/config" first.
+export const FACILITATOR_URL = process.env.FACILITATOR_URL || DEFAULT_FACILITATOR_URL;
 export const RPC_URL = "https://sepolia.base.org";
 export const EXPLORER_TX = "https://sepolia.basescan.org/tx/";
 
@@ -19,7 +22,13 @@ export function assertTestnetEnv(env: NodeJS.ProcessEnv = process.env): void {
   }
   if (env.CHAIN_ID && Number(env.CHAIN_ID) !== CHAIN_ID) fail(`CHAIN_ID=${env.CHAIN_ID} but only ${CHAIN_ID} is allowed`);
   if (env.RPC_URL && env.RPC_URL !== RPC_URL) fail(`RPC_URL must be ${RPC_URL}`);
-  if (env.FACILITATOR_URL && env.FACILITATOR_URL !== FACILITATOR_URL) fail(`FACILITATOR_URL must be ${FACILITATOR_URL}`);
+  if (env.FACILITATOR_URL) {
+    // Any facilitator is fine (it only relays signed testnet payments), but plain http only to localhost.
+    let u: URL | undefined;
+    try { u = new URL(env.FACILITATOR_URL); } catch { /* invalid */ }
+    if (!u || !(u.protocol === "https:" || (u.protocol === "http:" && /^(localhost|127\.0\.0\.1)$/.test(u.hostname))))
+      fail("FACILITATOR_URL must be https, or http on localhost");
+  }
 }
 
 export function requireEnv(name: string): string {

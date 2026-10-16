@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, writeFileSync, chmodSync } from "node:fs";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 
-const ROLES = ["BUYER", "SELLER_DATA", "SELLER_INFERENCE", "SELLER_SCRAPING", "SELLER_ADVERSARIAL"];
+const ROLES = ["BUYER", "SELLER_DATA", "SELLER_INFERENCE", "SELLER_SCRAPING", "SELLER_ADVERSARIAL", "FACILITATOR"];
 const ENV = ".env";
 
 const existing = existsSync(ENV) ? readFileSync(ENV, "utf8") : "";
