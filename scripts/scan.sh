@@ -16,3 +16,4 @@ trap 'rm -rf "$tmp"' EXIT
 git ls-files -co --exclude-standard -z | tar --null -T - -cf - | tar -xf - -C "$tmp"
 gitleaks dir "$tmp" --config .gitleaks.toml --redact
 gitleaks git . --config .gitleaks.toml --redact
+npx tsx scripts/scan-secrets.ts

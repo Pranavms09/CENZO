@@ -1,4 +1,5 @@
 [extend]
+# Keep the full default ruleset; rules below are added on top.
 useDefault = true
 
 # Named EVM private keys. Bare 64-hex is not matched: tx hashes have the same shape.
@@ -7,3 +8,15 @@ id = "evm-private-key"
 description = "EVM private key assigned to a key-like name"
 regex = '''(?i)(private[_-]?key|priv[_-]?key|pk|secret)["']?\s*[:=]\s*["']?(0x)?[0-9a-f]{64}\b'''
 keywords = ["private", "priv", "pk", "secret"]
+
+# Tx hashes are public. Allow them only inside explorer URLs and ledger fixtures.
+[[allowlists]]
+description = "tx hashes in explorer URLs"
+regexTarget = "line"
+regexes = ['''basescan\.org/tx/0x[0-9a-fA-F]{64}''']
+
+[[allowlists]]
+# Line-scoped only: a path allowlist would hide every secret in the file (gitleaks 8.30 ignores condition=AND there).
+description = "tx-hash fields in ledger fixtures (other secrets in fixtures still flagged)"
+regexTarget = "line"
+regexes = ['''^\s*"(tx|txHash|tx_hash|transaction)"\s*:\s*"0x[0-9a-fA-F]{64}",?\s*$''']
