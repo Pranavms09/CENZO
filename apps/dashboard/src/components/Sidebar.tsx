@@ -29,10 +29,10 @@ export function Sidebar<T extends string>({ items, active, onSelect, theme, onTo
 
   return (
     <aside className="sidebar">
-      <div className="brand-section">
+      <a href="#/" className="brand-section" title="Back to home">
         <div className="logo-badge" aria-hidden="true" />
         <span className="brand-title">Cenzo</span>
-      </div>
+      </a>
 
       <nav className="sidebar-nav" aria-label="Dashboard sections">
         {items.map(({ id, label, icon: Icon, count }) => (

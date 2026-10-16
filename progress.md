@@ -28,7 +28,7 @@ Phase 3 (buyer agent, `apps/buyer`) built and tested. Phase 2 (registry) is with
 ## Dashboard redesign (branch `feat/dashboard-redesign`)
 - Stitch project `1599445023679210204` ("Cenzo Ledger" design system: near-black, emerald accent, Space Grotesk/Inter/JetBrains Mono). Screens: 5 dashboard pages + landing (v1 full page, v2 per-section).
 - Built: sidebar shell (`Sidebar.tsx` replaces `Header.tsx`), per-page header, KPI strip on Ledger only, flat tokens in `index.css`. `tsc` + `vite build` pass; 5 tabs checked at 1440px and 390px (no horizontal overflow).
-- Pending: landing page not built; awaiting design pick.
+- Landing (`Landing.tsx`) at `#/`, dashboard at `#/dashboard/<tab>` (hash routes, no router dep). Built from Stitch full-page screen; verified routes + 390px.
 
 ## Blockers
 - Facilitator gas wallet unfunded.

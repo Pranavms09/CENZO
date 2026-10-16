@@ -41,7 +41,10 @@ export const App: React.FC = () => {
     setTheme(prev => (prev === 'dark' ? 'light' : 'dark'));
   };
 
-  const [activeTab, setActiveTab] = useState<Tab>('ledger');
+  const [activeTab, setActiveTab] = useState<Tab>(() => {
+    const tab = window.location.hash.split('/')[2];
+    return tab && tab in PAGE_COPY ? (tab as Tab) : 'ledger';
+  });
 
   // Application Data States
   const [ledger, setLedger] = useState<LedgerRow[]>(INITIAL_LEDGER);
@@ -107,7 +110,11 @@ export const App: React.FC = () => {
       <Sidebar
         items={navItems}
         active={activeTab}
-        onSelect={setActiveTab}
+        onSelect={(tab) => {
+          setActiveTab(tab);
+          // replaceState fires no hashchange, so App keeps its in-memory ledger.
+          window.history.replaceState(null, '', `#/dashboard/${tab}`);
+        }}
         theme={theme}
         onToggleTheme={toggleTheme}
         buyerAddress={buyerAddress}
