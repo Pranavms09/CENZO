@@ -23,6 +23,38 @@ const MIGRATIONS: string[] = [
      route      TEXT NOT NULL,
      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
    )`,
+  // Shared with the registry (docs/API_CONTRACT.md, section 6 of the Phase 3 brief). IF NOT EXISTS so a twin migration from the registry branch is harmless.
+  `CREATE TABLE IF NOT EXISTS ledger_entries (
+     id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+     created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+     buyer        TEXT NOT NULL,
+     service_id   TEXT NOT NULL,
+     service_name TEXT NOT NULL,
+     listed_price TEXT NOT NULL,                -- integer USDC base units
+     asked_price  TEXT,                         -- NULL if no valid 402 was received
+     amount_paid  TEXT NOT NULL DEFAULT '0',
+     tx_hash      TEXT,
+     status       TEXT NOT NULL CHECK (status IN ('paid','paid_output_rejected','refused','failed_not_charged')),
+     latency_ms   INTEGER,
+     reason       TEXT
+   )`,
+  // Buyer only: every signed authorisation, written BEFORE the paid request so a crash cannot lose a payment.
+  `CREATE TABLE IF NOT EXISTS payment_intents (
+     id           BIGSERIAL PRIMARY KEY,
+     created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+     run_id       TEXT NOT NULL,
+     service_id   TEXT NOT NULL,
+     service_name TEXT NOT NULL,
+     listed_price TEXT NOT NULL,
+     payer        TEXT NOT NULL,
+     pay_to       TEXT NOT NULL,
+     nonce        TEXT NOT NULL UNIQUE,         -- EIP-3009 nonce (bytes32 hex)
+     value        TEXT NOT NULL,
+     valid_before BIGINT NOT NULL,              -- unix seconds
+     state        TEXT NOT NULL DEFAULT 'pending' CHECK (state IN ('pending','paid','not_charged')),
+     tx_hash      TEXT,
+     ledger_id    UUID
+   )`,
 ];
 
 export async function migrate(): Promise<void> {
