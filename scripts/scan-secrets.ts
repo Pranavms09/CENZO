@@ -5,12 +5,13 @@ import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { parse } from "dotenv";
 
-const SECRET_NAME = /(_PRIVATE_KEY|API_KEY|_SECRET|_TOKEN|PASSWORD)$/;
+const SECRET_NAME = /(_PRIVATE_KEY|API_KEY|_SECRET|_TOKEN|PASSWORD|DATABASE_URL)$/;
 const env = existsSync(".env") ? parse(readFileSync(".env")) : {};
 // Search each value with and without 0x so a stripped key is still caught.
 const needles: [string, string][] = [];
 for (const [name, value] of Object.entries(env)) {
-  if (!SECRET_NAME.test(name) || value.length < 16) continue;
+  // Local docker DB creds are public (docker-compose.yml); hosted URLs are not.
+  if (!SECRET_NAME.test(name) || value.length < 16 || /@(localhost|127\.0\.0\.1)[:/]/.test(value)) continue;
   needles.push([name, value]);
   if (value.startsWith("0x")) needles.push([name, value.slice(2)]);
 }

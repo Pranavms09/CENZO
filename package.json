@@ -16,7 +16,9 @@
     "balance": "tsx scripts/check-balance.ts",
     "seller": "tsx apps/seller/src/index.ts",
     "ping": "tsx apps/buyer/src/ping.ts",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test:replay": "tsx scripts/test-replay.ts",
+    "test:failure": "tsx scripts/test-failure.ts"
   },
   "devDependencies": {
     "@types/node": "^22.13.4",
