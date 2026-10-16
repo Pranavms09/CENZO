@@ -61,3 +61,7 @@ Estimate, scrape pages (parallel), filter and sort locally, one FX call, summari
 ## Tests
 
 `npm -w @agent/buyer run test:unit` (no network), `test:store` (Postgres), `test:live -- happy|budget|price|junk|standard` (real USDC; sellers on 4021-4023, fixture from `npm -w @agent/buyer run fixture`).
+
+## Dev console
+
+`GET /console` (static, `apps/buyer/console/`, strict CSP) plus read-only `GET /dev/wallet|ledger|summary|services|reconcile`. Enabled when `ENABLE_DEV_CONSOLE=1`; default on, off when `RENDER` is set. No keys in any response. `/dev/reconcile?since_block=` defaults to `RECONCILE_SINCE_BLOCK`, else the block before the first ledger row; max 20000 blocks (the public RPC caps `eth_getLogs` at 200 blocks per call). Start: `docker compose up -d && npm run dev:all`, open http://localhost:4030/console. Test: `npm run test:console`. Replaced later by the React dashboard.

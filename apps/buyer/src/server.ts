@@ -15,6 +15,7 @@ import { registryFromEnv } from "./registry.js";
 import { parseTask, validateSpec } from "./spec.js";
 import { pgStore } from "./store.js";
 import { recoverIntents } from "./recover.js";
+import { devConsoleEnabled, mountDev } from "./dev.js";
 import type { PayDeps } from "./pay.js";
 
 assertTestnetEnv();
@@ -61,6 +62,7 @@ app.use((req, res, next) => {
 });
 
 app.get("/health", (_req, res) => res.json({ ok: true, buyer: account.address, network: NETWORK, active_runs: active }));
+if (devConsoleEnabled()) mountDev(app, account.address, registry);
 
 const view = (r: Run) => ({
   run_id: r.run_id,
@@ -133,4 +135,4 @@ app.post("/tasks", async (req, res) => {
   res.status(202).json({ run_id: run.run_id });
 });
 
-app.listen(PORT, () => console.log(`buyer API on :${PORT}, buyer ${account.address}, registry ${process.env.REGISTRY_FIXTURE === "1" ? "fixture" : process.env.REGISTRY_URL}`));
+app.listen(PORT, () => console.log(`buyer API on :${PORT}${devConsoleEnabled() ? `, console http://localhost:${PORT}/console` : ""}, buyer ${account.address}, registry ${process.env.REGISTRY_FIXTURE === "1" ? "fixture" : process.env.REGISTRY_URL}`));
