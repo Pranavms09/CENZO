@@ -215,7 +215,7 @@ button {
   pointer-events: none;
 }
 
-/* Layer 1: Ambient Glow strictly behind the 3D robot - shifted down to match robot position */
+/* Layer 1: Ambient Glow strictly behind the 3D robot - shifted to match robot position */
 .ambient-glow-robot {
   position: fixed;
   inset: 0;
@@ -223,7 +223,7 @@ button {
   height: 100vh;
   z-index: 1;
   pointer-events: none;
-  background: radial-gradient(circle 600px at 66% 54%, rgba(0, 191, 214, 0.12) 0%, rgba(186, 230, 253, 0.16) 35%, transparent 70%);
+  background: radial-gradient(circle 600px at 70% 54%, rgba(0, 191, 214, 0.12) 0%, rgba(186, 230, 253, 0.16) 35%, transparent 70%);
 }
 
 /* Layer 2: Spline 3D Robot */
@@ -265,31 +265,31 @@ button {
   outline: none;
 }
 
-/* Desktop: Shifted leftwards, shifted down in Y, and scaled bigger per user request */
+/* Desktop: Shifted rightwards a little bit and downward in Y per user request */
 @media (min-width: 992px) {
   .spline-canvas-wrapper {
-    transform: translate(12vw, 6vh) scale(1.28);
+    transform: translate(15vw, 6vh) scale(1.28);
     transform-origin: center center;
   }
 }
 
 @media (min-width: 1300px) {
   .spline-canvas-wrapper {
-    transform: translate(14vw, 7vh) scale(1.32);
+    transform: translate(18vw, 7vh) scale(1.32);
     transform-origin: center center;
   }
 }
 
 @media (min-width: 1600px) {
   .spline-canvas-wrapper {
-    transform: translate(15vw, 8vh) scale(1.36);
+    transform: translate(20vw, 8vh) scale(1.36);
     transform-origin: center center;
   }
 }
 
 @media (max-width: 991px) {
   .spline-canvas-wrapper {
-    transform: translate(0, 4vh) scale(1.16);
+    transform: translate(6vw, 4vh) scale(1.18);
     transform-origin: center center;
   }
 }
