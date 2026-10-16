@@ -75,3 +75,13 @@ When feasible, provide a lightweight validation script. Do not install dependenc
 ## I. Token Efficiency and Accuracy
 
 Minimize total token usage through concise instructions, targeted reads, small diffs, reusable summaries, and selective documentation. Preserve accuracy, security, essential context, and functionality. Never sacrifice correctness to save tokens.
+
+## J. Project Essentials
+
+- Base Sepolia only (`eip155:84532`). Never add mainnet config; `assertTestnetEnv()` enforces it.
+- Money is integer USDC base units (6 decimals). Never floats.
+- Secrets only in `.env` (gitignored). Run `npm run scan` before commits; never print keys.
+- Only 2xx responses settle payment. Seller failures must return 4xx/5xx.
+- Never edit an applied migration in `packages/shared/src/db.ts`; append a new one.
+- Run scripts from repo root. Docs limits: `python3 scripts/check_docs.py`.
+- Start: [MEMORY.md](MEMORY.md), then [progress.md](progress.md).
