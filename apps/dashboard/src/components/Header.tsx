@@ -1,25 +1,15 @@
-import React, { useState } from 'react';
-import { Copy, Check, ExternalLink, Sun, Moon, Radio, Zap } from 'lucide-react';
+import React from 'react';
+import { Sun, Moon, Copy, Check, Radio, ShieldCheck, ExternalLink } from 'lucide-react';
 import { shortAddress, EXPLORER_ADDR_BASE } from '../utils/format';
 
 interface HeaderProps {
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
   buyerAddress: string;
-  onOpenTester?: () => void;
-  activeNetwork?: string;
-  onOpenNetworks?: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({
-  theme,
-  onToggleTheme,
-  buyerAddress,
-  onOpenTester,
-  activeNetwork = 'Base Sepolia · testnet',
-  onOpenNetworks
-}) => {
-  const [copied, setCopied] = useState(false);
+export const Header: React.FC<HeaderProps> = ({ theme, onToggleTheme, buyerAddress }) => {
+  const [copied, setCopied] = React.useState(false);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(buyerAddress);
@@ -28,120 +18,66 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <>
-      {/* Banner */}
-      <div className="banner">
-        <span className="live-pill">Live</span>
-        <span>Interactive Mode: All 402 features, safety guards, dynamic pipeline simulation &amp; ledger export are working.</span>
-      </div>
-
-      <header>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div className="logo-402" aria-hidden="true" title="x402 Protocol">
-            402
+    <header className="header-wrapper">
+      <div className="header-content">
+        <div className="brand-section">
+          <div className="logo-badge" title="Kurukshetra Arena">
+            ⚔️
           </div>
           <div>
-            <div style={{ fontSize: '22px', fontWeight: 700, letterSpacing: '-0.01em' }}>
-              Pay-per-call Agent Economy
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <h1 className="brand-title">Kurukshetra The Arena</h1>
+              <span className="network-chip" title="Active Chain: Base Sepolia Testnet">
+                <span className="pulse-dot"></span>
+                Base Sepolia (84532)
+              </span>
             </div>
-            <div style={{ fontSize: '13px', color: 'var(--text-sub)' }}>
-              Agents hire agents. Settled per request in USDC.
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+              Autonomous x402 AI Agent Micro-Economy & Verification Ledger
             </div>
           </div>
         </div>
 
-        <nav>
-          <a href="#registry">Registry</a>
-          <a href="#buyer">Buyer agent</a>
-          <a href="#safety">Payment safety</a>
-          <a href="#ledger">Ledger</a>
-          <a href="#reputation">Reputation</a>
-          <a href="#flow">402 flow</a>
-          <a href="#stretch">Stretch</a>
-          {onOpenTester && (
-            <button 
-              onClick={onOpenTester}
-              className="btn2"
-              style={{
-                minHeight: '32px',
-                padding: '4px 12px',
-                fontSize: '13px',
-                color: 'var(--primary)',
-                borderColor: 'var(--primary)',
-                cursor: 'pointer'
-              }}
-            >
-              <Zap size={14} />
-              402 Testbench
-            </button>
-          )}
-        </nav>
+        <div className="header-right">
+          <div className="facilitator-indicator" title="Connected to Coinbase x402 Facilitator">
+            <Radio size={13} color="#10b981" />
+            <span>Facilitator: <strong style={{ color: 'var(--text-primary)' }}>x402.org</strong></span>
+          </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
-          <button 
-            onClick={onOpenNetworks}
-            className="badge b-cat" 
-            style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: '6px', 
-              cursor: 'pointer',
-              border: 'none',
-              fontFamily: 'inherit',
-              padding: '6px 12px'
-            }}
-            title="Click to view network settlement options"
-          >
-            <span className="pulse-dot"></span>
-            <span>{activeNetwork}</span>
-          </button>
-
-          <div 
-            className="mono" 
-            style={{ 
-              fontSize: '13px', 
-              background: 'var(--bg-card)', 
-              border: '1px solid var(--border-color)', 
-              borderRadius: '10px', 
-              padding: '6px 10px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px'
-            }}
-          >
-            <span style={{ color: 'var(--text-sub)' }}>Buyer wallet</span>
+          <div className="facilitator-indicator" style={{ fontFamily: 'var(--font-mono)' }}>
+            <span style={{ color: 'var(--text-muted)' }}>Buyer:</span>
             <a 
-              href={`${EXPLORER_ADDR_BASE}${buyerAddress}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ fontWeight: 600, color: 'var(--text-main)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-              title="View on Base Sepolia block explorer"
+              href={`${EXPLORER_ADDR_BASE}${buyerAddress}`} 
+              target="_blank" 
+              rel="noopener noreferrer" 
+              className="tx-link"
+              title="View on Base Sepolia Explorer"
             >
               {shortAddress(buyerAddress)}
-              <ExternalLink size={12} color="var(--text-sub)" />
+              <ExternalLink size={11} />
             </a>
-            <button
-              onClick={handleCopy}
-              className="btn2"
-              style={{ minHeight: '26px', padding: '2px 6px', border: 'none', background: 'transparent', cursor: 'pointer' }}
-              title="Copy buyer address"
-              aria-label="Copy buyer address"
+            <button 
+              id="copy-buyer-btn"
+              onClick={handleCopy} 
+              className="copy-btn" 
+              title="Copy Buyer Address"
+              aria-label="Copy Buyer Address"
             >
-              {copied ? <Check size={13} color="#10B981" /> : <Copy size={13} color="var(--text-sub)" />}
+              {copied ? <Check size={12} color="#10b981" /> : <Copy size={12} />}
             </button>
           </div>
 
-          <button
-            onClick={onToggleTheme}
-            className="btn2"
-            style={{ minHeight: '36px', width: '36px', padding: 0 }}
+          <button 
+            id="theme-toggle-btn"
+            onClick={onToggleTheme} 
+            className="theme-toggle-btn" 
             title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
-            aria-label="Toggle theme"
+            aria-label="Toggle Theme"
           >
-            {theme === 'dark' ? <Sun size={17} color="#FBBF24" /> : <Moon size={17} />}
+            {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
           </button>
         </div>
-      </header>
-    </>
+      </div>
+    </header>
   );
 };

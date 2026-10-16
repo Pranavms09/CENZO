@@ -21,23 +21,6 @@ export function formatUsdc(units: string | bigint | number): string {
 }
 
 /**
- * Format USDC with clean 3 decimals (e.g. 0.042 instead of 0.042000)
- */
-export function formatUsdcClean(units: string | bigint | number): string {
-  try {
-    const raw = formatUsdc(units);
-    const [whole, frac] = raw.split('.');
-    if (!frac) return `${whole}.000`;
-    // keep at least 3 decimals, strip trailing zeroes beyond that
-    const trimmedFrac = frac.replace(/(0+)$/, '');
-    const finalFrac = trimmedFrac.length < 3 ? frac.slice(0, 3) : trimmedFrac;
-    return `${whole}.${finalFrac}`;
-  } catch {
-    return "0.000";
-  }
-}
-
-/**
  * Truncate Ethereum / EVM address (e.g. 0x1234...abcd)
  */
 export function shortAddress(addr?: string | null): string {
