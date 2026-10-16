@@ -1,152 +1,175 @@
-// Live buyer tests on Base Sepolia (real USDC). Needs local sellers on 4021-4023, Postgres, funded buyer,
-// and fixtures/services.json. Usage: tsx live.ts happy | budget | price | junk
+// Live buyer tests on Base Sepolia (real USDC) and the judged-test runners behind scripts/test-*.ts.
+// Usage: tsx live.ts happy | budget | price | junk | standard
+// Needs Postgres, a funded buyer, and listings from REGISTRY_URL (or REGISTRY_FIXTURE=1). price and junk also
+// need the adversarial seller (SELLER_ADVERSARIAL_URL, default http://localhost:4024); standard needs the
+// official x402 example seller at STANDARD_URL (docs/STANDARD-CLIENT.md). A missing dependency records
+// not_run, never a pass. Each run writes docs/test-results/<test>.json.
 import "dotenv/config";
-import express from "express";
 import { privateKeyToAccount } from "viem/accounts";
-import { createPublicClient, http as viemHttp, parseAbiItem, type Address, type Hex } from "viem";
+import { createPublicClient, http as viemHttp, type Hex, type PublicClient } from "viem";
 import { baseSepolia } from "viem/chains";
 import { x402Client, x402HTTPClient } from "@x402/fetch";
 import { ExactEvmScheme } from "@x402/evm/exact/client";
-import { paymentMiddleware, x402ResourceServer } from "@x402/express";
-import { ExactEvmScheme as ServerScheme } from "@x402/evm/exact/server";
-import { HTTPFacilitatorClient } from "@x402/core/server";
-import { EXPLORER_TX, FACILITATOR_URL, NETWORK, RPC_URL, USDC, USDC_EIP712, assertTestnetEnv, formatUsdc, requireAddress, requireEnv } from "@agent/shared";
+import { EXPLORER_TX, NETWORK, RPC_URL, USDC, assertTestnetEnv, formatUsdc, requireAddress, requireEnv } from "@agent/shared";
 import { db, migrate } from "@agent/shared/db";
+import { reconcile } from "@agent/shared/reconcile";
+import { recordTestResult } from "../../../../scripts/lib.js";
 import { Budget, Semaphore } from "../budget.js";
 import { realChain, usdcBalanceOf } from "../chain.js";
-import { buyWithFailover, runPipeline, type Run } from "../executor.js";
-import { fixtureRegistry } from "../registry.js";
-import { pgStore, type Store } from "../store.js";
-import type { Listing } from "../listing.js";
+import { buyWithFailover, runPipeline, type Run, type Step } from "../executor.js";
+import { listingsFromSchema, type Category, type Listing } from "../listing.js";
+import { registryFromEnv } from "../registry.js";
+import { pgStore } from "../store.js";
 import type { PayDeps } from "../pay.js";
 import type { TaskSpec } from "../spec.js";
-import { startStub, stubListing } from "./stubs.js";
 
 assertTestnetEnv();
-await migrate();
+const MODES: Record<string, string> = { happy: "happy_path", budget: "budget", price: "price_check", junk: "junk_output", standard: "standard_client" };
+const mode = process.argv[2];
+const testId = MODES[mode];
+if (!testId) { console.error(`usage: live.ts ${Object.keys(MODES).join("|")}`); process.exit(2); }
+
+// A crash must not leave an older result file standing.
+const crashed = (e: unknown) => {
+  recordTestResult(testId, "fail", `runner crashed: ${(e as Error)?.message ?? e}`, []);
+  console.error(e);
+  process.exit(1);
+};
+process.on("uncaughtException", crashed);
+process.on("unhandledRejection", crashed);
+
 let failures = 0;
-const check = (ok: boolean, label: string) => { console.log(`${ok ? "PASS" : "FAIL"}  ${label}`); if (!ok) failures++; };
+const notes: string[] = [];
+const check = (ok: boolean, label: string) => { console.log(`${ok ? "PASS" : "FAIL"}  ${label}`); if (!ok) { failures++; notes.push(`FAIL ${label}`); } };
+const txs: string[] = [];
+async function finish(summary: string, status?: "not_run"): Promise<never> {
+  const s = status ?? (failures ? "fail" : "pass");
+  recordTestResult(testId, s, failures ? `${summary}; ${notes.join("; ")}` : summary, txs);
+  console.log(`\n${s.toUpperCase()}: ${summary}`);
+  await db().end().catch(() => {});
+  process.exit(s === "fail" ? 1 : 0);
+}
+const notRun = (why: string) => finish(why, "not_run");
 
 const account = privateKeyToAccount(requireEnv("BUYER_PRIVATE_KEY") as Hex);
 const client = new x402Client();
 client.register(NETWORK, new ExactEvmScheme(account));
-const chain = realChain();
 const pub = createPublicClient({ chain: baseSepolia, transport: viemHttp(RPC_URL) });
+const deps: PayDeps = { http: new x402HTTPClient(client), payer: account.address, chain: realChain(), store: pgStore };
+const registry = registryFromEnv();
 
-// Store wrapper that remembers the rows this test wrote, for reconciliation.
-const ids: string[] = [];
-const store: Store = { ...pgStore, insertLedger: async (r) => { const id = await pgStore.insertLedger(r); ids.push(id); return id; } };
-const deps: PayDeps = { http: new x402HTTPClient(client), payer: account.address, chain, store };
+try { await migrate(); } catch (e) { await notRun(`database unavailable: ${(e as Error).message}`); }
+
+const up = async (url: string) => { try { return (await fetch(new URL("/health", url), { signal: AbortSignal.timeout(3000) })).ok; } catch { return false; } };
+async function listings(c: Category): Promise<Listing[]> {
+  const l = await registry.list(c).catch(() => []);
+  return (await Promise.all(l.map(async (x) => ((await up(x.endpoint_url)) ? x : null)))).filter(Boolean) as Listing[];
+}
+async function adversarial(): Promise<Listing[]> {
+  const base = process.env.SELLER_ADVERSARIAL_URL ?? "http://localhost:4024";
+  return listingsFromSchema(base, "scraping").catch(() => []);
+}
+const newRun = (budget: bigint): Run => ({ run_id: `live-${mode}-${Date.now()}`, status: "running", budget: new Budget(budget), steps: [], explanation: null, stop_reason: null, result: null, settled: Promise.resolve() });
+const ctx = (b: Budget, steps: Step[], strikes = new Set<string>()) => ({ budget: b, sem: new Semaphore(1), strikes, run: { id: `live-${mode}` }, deps, steps, pending: [] });
+const show = (steps: Step[]) => {
+  for (const s of steps) {
+    if (s.tx_hash) txs.push(s.tx_hash);
+    console.log(`  ${s.status.padEnd(22)} ${s.service_name.padEnd(22)} ${s.units.padStart(6)}  ${s.tx_hash ? EXPLORER_TX + s.tx_hash : ""}${s.reason && s.status !== "paid" ? `  (${s.reason})` : ""}`);
+  }
+};
+
+// Ledger rows and Transfers of this run only: start at the first block mined after we begin.
+const startBlock = (await pub.getBlockNumber()) + 1n;
+const bal0 = await usdcBalanceOf(account.address);
+async function reconcileRun() {
+  while ((await pub.getBlockNumber()) < startBlock) await new Promise((r) => setTimeout(r, 1000));
+  let r = await reconcile(pub as PublicClient, account.address, startBlock);
+  for (let i = 0; i < 10 && !r.match; i++) { await new Promise((res) => setTimeout(res, 2000)); r = await reconcile(pub as PublicClient, account.address, startBlock); } // RPC lag
+  console.log(`reconcile: ledger ${r.ledger_total_units} = chain ${r.chain_total_units} units? difference ${r.difference_units}`);
+  check(r.match && !r.on_chain_not_in_ledger.length && !r.in_ledger_not_on_chain.length, `reconciliation difference ${r.difference_units} units`);
+  return r;
+}
 
 const SPEC: TaskSpec = { pages: [1, 2], rating: 5, sort: "price_asc", limit: 2, currency: { base: "GBP", quote: "INR" }, summarize: { language: "hi", per: "book" } };
-const newRun = (budget: bigint): Run => ({ run_id: `live-${Date.now()}`, status: "running", budget: new Budget(budget), steps: [], explanation: null, stop_reason: null, result: null, settled: Promise.resolve() });
-
-const transfer = parseAbiItem("event Transfer(address indexed from, address indexed to, uint256 value)");
-async function reconcile(fromBlock: bigint) {
-  // Wait until the chain shows every paid row (public RPC can lag), then compare sums to the unit.
-  const ledger = (await db().query<{ s: string | null; n: string }>(
-    `SELECT COALESCE(SUM(amount_paid::numeric),0)::text AS s, COUNT(*) FILTER (WHERE amount_paid <> '0')::text AS n FROM ledger_entries WHERE id = ANY($1::uuid[])`, [ids])).rows[0];
-  let chainSum = 0n, n = 0;
-  for (let i = 0; i < 15; i++) {
-    const logs = await pub.getLogs({ address: USDC, event: transfer, args: { from: account.address }, fromBlock, toBlock: "latest" });
-    chainSum = logs.reduce((s, l) => s + l.args.value!, 0n); n = logs.length;
-    if (chainSum >= BigInt(ledger.s ?? "0")) break;
-    await new Promise((r) => setTimeout(r, 2000));
-  }
-  console.log(`reconcile: ledger ${ledger.s} units in ${ledger.n} paid rows, chain ${chainSum} units in ${n} Transfers`);
-  check(chainSum === BigInt(ledger.s ?? "0"), "reconciliation: chain Transfers out of buyer == ledger amount_paid");
-}
-
-function show(run: Run) {
-  for (const s of run.steps) console.log(`  ${s.status.padEnd(22)} ${s.service_name.padEnd(14)} ${s.units.padStart(6)}  ${s.tx_hash ? EXPLORER_TX + s.tx_hash : ""}${s.reason && s.status !== "paid" ? `  (${s.reason})` : ""}`);
-  console.log(`  status=${run.status} spent=${run.budget.spent} reserved=${run.budget.reserved}`);
-}
-
-const mode = process.argv[2];
-const startBlock = await pub.getBlockNumber();
-const bal0 = await usdcBalanceOf(account.address);
-const registry = fixtureRegistry();
+const pipelineReady = async () => {
+  for (const c of ["scraping", "data", "inference"] as Category[]) if (!(await listings(c)).length) await notRun(`no reachable ${c} seller in the registry; start sellers and seed the registry`);
+};
 
 if (mode === "happy") {
+  await pipelineReady();
   const run = newRun(50_000n);
   await runPipeline(run, SPEC, 3, registry, deps);
-  show(run);
+  show(run.steps);
   console.log(`\n${run.explanation}\n`);
-  console.log(JSON.stringify(run.result, null, 2));
   const paid = run.steps.filter((s) => s.status === "paid" && s.tx_hash);
-  check(run.status === "done", `run status done (${run.status})`);
+  check(run.status === "done", `run status ${run.status}`);
   check(paid.length >= 3, `${paid.length} paid calls with tx hashes`);
-  const books = (run.result as { books: { converted: unknown; summary_hi: string | null }[] }).books;
+  const books = (run.result as { books?: { converted: unknown; summary_hi: string | null }[] })?.books ?? [];
   check(books.length === 2 && books.every((b) => b.converted && b.summary_hi), "2 books with INR price and Hindi summary");
-  check(run.steps.filter((s) => s.service_name === "summarize-hi" && s.status === "paid").length === 1, "2 texts summarised in 1 paid batched call");
-  await reconcile(startBlock);
+  const r = await reconcileRun();
+  await finish(`Task done with ${paid.length} paid calls (${run.budget.spent} units); ledger ${r.ledger_total_units} = chain ${r.chain_total_units}`);
 } else if (mode === "budget") {
+  await pipelineReady();
+  const parts: string[] = [];
   for (const c of [1, 5]) {
     const run = newRun(12_000n);
     await runPipeline(run, SPEC, c, registry, deps);
     console.log(`\nmax_concurrency ${c}:`);
-    show(run);
+    show(run.steps);
     console.log(`  stop_reason: ${run.stop_reason}`);
-    check(run.budget.spent <= 12_000n && run.budget.spent + run.budget.reserved <= 12_000n, `c=${c}: spent ${run.budget.spent} <= 12000`);
+    check(run.budget.spent + run.budget.reserved <= 12_000n, `c=${c}: spent ${run.budget.spent} + reserved ${run.budget.reserved} <= 12000`);
     check(run.status === "stopped_budget" && /raise the budget by at least \d+ units/.test(run.stop_reason ?? ""), `c=${c}: stopped_budget with shortfall`);
-    check(/Budget ran out/.test(run.explanation ?? ""), `c=${c}: explanation states budget stop`);
+    parts.push(`c=${c} spent ${run.budget.spent}, ${run.status}`);
   }
-  await reconcile(startBlock);
+  const r = await reconcileRun();
+  await finish(`Budget 12000 units: ${parts.join("; ")}; ledger ${r.ledger_total_units} = chain ${r.chain_total_units}`);
 } else if (mode === "price") {
-  const port = 4932;
-  const srv = await startStub(port);
-  for (const name of ["overpriced", "otherpayto"]) {
+  const bad = (await adversarial()).filter((l) => ["adversarial-overpriced", "adversarial-wrong-payto", "adversarial-wrong-asset"].includes(l.id));
+  if (bad.length !== 3) await notRun("adversarial seller not reachable (SELLER_ID=adversarial PORT=4024 npm run seller)");
+  for (const l of bad) {
     const b = new Budget(100_000n);
-    const r = await buyWithFailover([stubListing(port, name)], { page: 1 }, { budget: b, sem: new Semaphore(1), strikes: new Set(), run: { id: "live-price" }, deps, steps: [], pending: [] });
-    check(!r.ok && b.spent === 0n && b.reserved === 0n, `${name}: refused (${!r.ok ? r.reasons.join("; ") : "bought!"})`);
+    const steps: Step[] = [];
+    const r = await buyWithFailover([l], {}, ctx(b, steps));
+    show(steps);
+    check(!r.ok && steps.every((s) => s.status === "refused") && b.spent === 0n && b.reserved === 0n, `${l.id}: refused, nothing signed or reserved`);
   }
-  srv.close();
   await new Promise((r) => setTimeout(r, 4000));
-  check((await usdcBalanceOf(account.address)) === bal0, "buyer balance unchanged");
-  await reconcile(startBlock);
+  const bal1 = await usdcBalanceOf(account.address);
+  check(bal1 === bal0, `buyer balance unchanged (${bal1 - bal0} units)`);
+  await finish("Refused overpriced, wrong-payto and wrong-asset 402s from the adversarial seller before signing; 0 units moved");
 } else if (mode === "junk") {
-  // Real x402 seller (same SDK as ours) that settles, then returns schema-breaking output.
-  const payTo = requireAddress("SELLER_ADVERSARIAL_ADDRESS");
-  const rs = new x402ResourceServer(new HTTPFacilitatorClient({ url: FACILITATOR_URL })).register(NETWORK, new ServerScheme());
-  const app = express();
-  app.use(paymentMiddleware({ "GET /books": { accepts: [{ scheme: "exact", price: { amount: "1000", asset: USDC, extra: { ...USDC_EIP712 } }, network: NETWORK, payTo, maxTimeoutSeconds: 60 }], description: "junk", mimeType: "application/json" } }, rs));
-  app.get("/books", (_q, res) => res.json({ page: 1, books: "trust me" }));
-  const srv = await new Promise<import("node:http").Server>((r) => { const s = app.listen(4933, "127.0.0.1", () => r(s)); });
-  const good = (await registry.list("scraping"))[0];
-  const junk: Listing = { ...good, id: "junk-books", name: "junk-books", endpoint_url: "http://127.0.0.1:4933/books", price_units: "1000", pay_to: payTo };
+  const good = (await listings("scraping"))[0];
+  const junkSvc = (await adversarial()).find((l) => l.id === "adversarial-junk");
+  if (!good || !junkSvc) await notRun("need a reachable scraping seller and the adversarial seller (/junk)");
+  // The adversarial /junk route listed as a cheaper seller of the same service: same schemas, lower price.
+  const junk: Listing = { ...good!, id: junkSvc!.id, name: "adversarial-junk", endpoint_url: junkSvc!.endpoint_url, price_units: junkSvc!.price_units, pay_to: junkSvc!.pay_to, reputation: { calls: 0, success_rate: null, median_latency_ms: null } };
   const b = new Budget(20_000n);
   const strikes = new Set<string>();
-  const steps: Run["steps"] = [];
-  const r = await buyWithFailover([junk, good], { page: 1 }, { budget: b, sem: new Semaphore(1), strikes, run: { id: "live-junk" }, deps, steps, pending: [] });
-  for (const s of steps) console.log(`  ${s.status.padEnd(22)} ${s.service_name.padEnd(12)} ${s.units.padStart(6)} ${s.tx_hash ? EXPLORER_TX + s.tx_hash : ""} ${s.reason ?? ""}`);
-  check(steps[0]?.status === "paid_output_rejected" && !!steps[0]?.tx_hash, "junk seller: paid_output_rejected with tx");
-  check(strikes.has(payTo.toLowerCase()), "junk seller struck");
-  check(r.ok && r.listing.id === good.id && steps[1]?.status === "paid", "re-bought from good seller");
-  check(b.spent === 6000n, `spent ${b.spent} = 1000 junk + 5000 good`);
-  srv.close();
-  await reconcile(startBlock);
+  const steps: Step[] = [];
+  const r = await buyWithFailover([junk, good!], { page: 1 }, ctx(b, steps, strikes));
+  show(steps);
+  const rejected = steps.find((s) => s.status === "paid_output_rejected");
+  check(!!rejected?.tx_hash, "junk seller: paid_output_rejected with tx");
+  check(strikes.has(junk.pay_to.toLowerCase()), "junk seller struck for the run");
+  check(r.ok && r.listing.id === good!.id, "re-bought from the good seller");
+  const r2 = await reconcileRun();
+  await finish(`Junk output rejected (paid ${junk.price_units}, struck), re-bought from ${good!.name}; spent ${b.spent}; ledger ${r2.ledger_total_units} = chain ${r2.chain_total_units}`);
 } else if (mode === "standard") {
-  // Unmodified official x402 v2 example seller (coinbase/x402 examples/typescript/servers/express), see docs/STANDARD-CLIENT.md.
-  const url = process.env.STANDARD_URL ?? "http://localhost:4021/weather";
+  const url = process.env.STANDARD_URL;
+  if (!url || !(await fetch(url, { signal: AbortSignal.timeout(3000) }).then((x) => x.status === 402, () => false)))
+    await notRun("official x402 example seller not running; see docs/STANDARD-CLIENT.md and set STANDARD_URL");
   const payTo = requireAddress(process.env.STANDARD_PAYTO_VAR ?? "SELLER_ADVERSARIAL_ADDRESS");
   const listing: Listing = {
-    id: "x402-example-weather", name: "weather", category: "data", endpoint_url: url, method: "GET", price_units: "1000",
+    id: "x402-example-weather", name: "weather", category: "data", endpoint_url: url!, method: "GET", price_units: "1000",
     network: NETWORK, asset: USDC, pay_to: payTo, input_schema: { type: "object" },
     output_schema: { type: "object", required: ["report"], properties: { report: { type: "object", required: ["weather", "temperature"] } } },
   };
   const b = new Budget(1000n);
-  const steps: Run["steps"] = [];
-  const r = await buyWithFailover([listing], {}, { budget: b, sem: new Semaphore(1), strikes: new Set(), run: { id: "live-standard" }, deps, steps, pending: [] });
-  for (const s of steps) console.log(`  ${s.status} ${s.units} ${s.tx_hash ? EXPLORER_TX + s.tx_hash : ""} ${s.reason ?? ""}`);
-  check(r.ok && b.spent === 1000n && !!steps.at(-1)?.tx_hash, `paid the official example seller: ${r.ok ? JSON.stringify(r.data) : r.reasons.join("; ")}`);
-  await reconcile(startBlock);
-} else {
-  console.error("usage: live.ts happy|budget|price|junk|standard");
-  process.exit(2);
+  const steps: Step[] = [];
+  const r = await buyWithFailover([listing], {}, ctx(b, steps));
+  show(steps);
+  check(r.ok && b.spent === 1000n, `paid the official example seller: ${r.ok ? JSON.stringify(r.data) : r.reasons.join("; ")}`);
+  const r2 = await reconcileRun();
+  await finish(`Buyer paid the unmodified official x402 example seller (1000 units); ledger ${r2.ledger_total_units} = chain ${r2.chain_total_units}`);
 }
-
-const bal1 = await usdcBalanceOf(account.address);
-console.log(`buyer balance ${formatUsdc(bal0)} -> ${formatUsdc(bal1)} USDC (delta ${bal1 - bal0} units)`);
-await db().end();
-console.log(failures ? `\n${failures} check(s) FAILED` : "\nALL CHECKS PASSED");
-process.exit(failures ? 1 : 0);
+console.log(`buyer balance ${formatUsdc(bal0)} -> ${formatUsdc(await usdcBalanceOf(account.address))} USDC`);

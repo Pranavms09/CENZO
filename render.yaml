@@ -120,14 +120,14 @@ services:
       - key: SELLER_INFERENCE_ADDRESS
         sync: false
 
-  # 5. Buyer Service / Agent API
+  # 5. Buyer Service / Agent API (apps/buyer/src/server.ts)
   - type: web
     name: buyer-agent
     env: node
     plan: starter
     region: oregon
     buildCommand: npm install
-    startCommand: npm run ping
+    startCommand: npm -w @agent/buyer start
     healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
@@ -140,9 +140,16 @@ services:
         value: "84532"
       - key: RPC_URL
         value: https://sepolia.base.org
-      - key: FACILITATOR_URL
-        value: https://x402.org/facilitator
-      - key: BUYER_ADDRESS
-        sync: false
+      - key: REGISTRY_URL
+        sync: false # https://<agent-registry>.onrender.com
+      - key: CORS_ORIGINS
+        sync: false # dashboard origin, e.g. https://<project>.pages.dev
       - key: BUYER_PRIVATE_KEY
         sync: false
+      - key: GEMINI_API_KEY
+        sync: false # task parsing; without it POST /tasks needs a structured spec
+      - key: MAX_TASK_BUDGET_UNITS
+        value: "200000"
+      - key: ENABLE_DEV_CONSOLE
+        value: "0"
+

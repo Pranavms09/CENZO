@@ -9,6 +9,7 @@ import {
 } from "../packages/shared/src/index.js";
 import { rate } from "../apps/seller/src/services/rate.js";
 import { books } from "../apps/seller/src/services/books.js";
+import { summarize } from "../apps/seller/src/services/summarize.js";
 
 const REGISTRY_URL = process.env.REGISTRY_URL ?? "http://localhost:4020";
 
@@ -60,37 +61,8 @@ async function main() {
       port: 4023,
       category: "inference" as const,
       addressVar: "SELLER_INFERENCE_ADDRESS",
-      // Inference summarize fallback
-      fallback: {
-        id: "summarize-hi",
-        path: "/summarize",
-        method: "POST" as const,
-        priceUnits: "10000",
-        description: "Summarise 1-2 texts in Hindi using Gemini 2.5 Flash",
-        inputSchema: {
-          type: "object",
-          properties: {
-            texts: {
-              type: "array",
-              items: { type: "string", minLength: 20, maxLength: 8000 },
-              minItems: 1,
-              maxItems: 2,
-            },
-          },
-          required: ["texts"],
-          additionalProperties: false,
-        },
-        outputSchema: {
-          type: "object",
-          properties: {
-            summary: { type: "string", minLength: 10, maxLength: 4000 },
-            key_points: { type: "array", items: { type: "string" }, minItems: 1, maxItems: 10 },
-            language: { const: "hi" },
-          },
-          required: ["summary", "key_points", "language"],
-          additionalProperties: false,
-        },
-      },
+      // Factory needs a key only to call Gemini; the definition (schemas, price) does not.
+      service: summarize("schema-only"),
     },
   ];
 
@@ -110,7 +82,9 @@ async function main() {
       continue;
     }
 
-    const serviceDef = s.service ?? s.fallback;
+    // Advertise exactly what the running seller publishes; the code definition is only the offline fallback.
+    const live = liveSchema?.services?.find((x: { path: string }) => x.path === s.service.path);
+    const serviceDef = live ?? s.service;
     const listing: SeedService = {
       name: serviceDef.id,
       category: s.category,

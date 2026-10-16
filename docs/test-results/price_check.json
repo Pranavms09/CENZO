@@ -1,7 +1,7 @@
 {
   "test": "price_check",
   "status": "pass",
-  "summary": "Buyer successfully detected and refused overpriced, wrong-payto, and wrong-asset offers with 0 money moved",
+  "summary": "Refused overpriced, wrong-payto and wrong-asset 402s from the adversarial seller before signing; 0 units moved",
   "tx_hashes": [],
-  "ran_at": "2026-10-16T16:36:51.111Z"
+  "ran_at": "2026-10-16T17:02:55.533Z"
 }

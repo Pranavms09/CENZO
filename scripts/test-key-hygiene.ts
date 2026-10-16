@@ -12,7 +12,9 @@ import { check, done } from "./lib.js";
 console.log("=== Judged Test 9: Key Hygiene ===\n");
 
 let scannedFiles = 0;
-const SECRET_REGEX = /(0x[0-9a-fA-F]{64}|AIzaSy[0-9A-Za-z_-]{33}|postgres:\/\/[^:]+:[^@]+@)/;
+// Same rule as .gitleaks.toml: 64-hex only when assigned to a key-like name. Bare 64-hex is a tx hash, nonce or
+// signed tx (public). Exact key values in logs/ are already checked by npm run scan (scripts/scan-secrets.ts).
+const SECRET_REGEX = /((private[_-]?key|priv[_-]?key|\bpk|secret)["']?\s*[:=]\s*["']?(0x)?[0-9a-fA-F]{64}\b|AIzaSy[0-9A-Za-z_-]{33}|postgres:\/\/[^:]+:[^@]+@)/i;
 
 // 1. Run official scan script (gitleaks on staged/working tree + commit history + exact-value scan)
 let scanScriptPassed = false;

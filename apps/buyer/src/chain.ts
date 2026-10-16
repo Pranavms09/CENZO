@@ -3,6 +3,7 @@
 import { createPublicClient, decodeEventLog, http, parseAbi, parseAbiItem, erc20Abi, type Address, type Hex } from "viem";
 import { baseSepolia } from "viem/chains";
 import { RPC_URL, USDC } from "@agent/shared";
+import { scanLogs } from "@agent/shared/reconcile";
 
 export type Chain = {
   /** true if the EIP-3009 authorisation (from, nonce) has been used on chain. */
@@ -17,19 +18,6 @@ export type Chain = {
 const usdcAbi = parseAbi(["function authorizationState(address authorizer, bytes32 nonce) view returns (bool)"]);
 const authUsed = parseAbiItem("event AuthorizationUsed(address indexed authorizer, bytes32 indexed nonce)");
 const transfer = parseAbiItem("event Transfer(address indexed from, address indexed to, uint256 value)");
-
-// sepolia.base.org rejects eth_getLogs spanning more than 200 blocks.
-export const LOG_RANGE = 200n;
-
-/** Run `get` over [from, to] in LOG_RANGE windows, a few at a time, and concatenate results in block order. */
-export async function scanLogs<T>(from: bigint, to: bigint, get: (s: bigint, e: bigint) => Promise<T[]>, parallel = 5): Promise<T[]> {
-  const windows: [bigint, bigint][] = [];
-  for (let s = from; s <= to; s += LOG_RANGE) windows.push([s, s + LOG_RANGE - 1n > to ? to : s + LOG_RANGE - 1n]);
-  const out: T[][] = [];
-  for (let i = 0; i < windows.length; i += parallel)
-    out.push(...(await Promise.all(windows.slice(i, i + parallel).map(([s, e]) => get(s, e)))));
-  return out.flat();
-}
 
 export function realChain(): Chain {
   const c = createPublicClient({ chain: baseSepolia, transport: http(RPC_URL) });

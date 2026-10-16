@@ -125,3 +125,19 @@ export function rank(listings: Listing[]): Ranked[] {
       (lat !== Number.MAX_SAFE_INTEGER ? `, median latency ${lat}ms` : ""),
   }));
 }
+
+/** Listings for one seller from its free GET /schema (same mapping the registry seeder uses). */
+export async function listingsFromSchema(base: string, category: Category): Promise<Listing[]> {
+  const r = await fetch(`${base.replace(/\/$/, "")}/schema`, { signal: AbortSignal.timeout(5000) });
+  if (!r.ok) throw new Error(`${base}/schema HTTP ${r.status}`);
+  const s = (await r.json()) as {
+    network: string; asset: string; payTo: string;
+    services: { id: string; method: "GET" | "POST"; path: string; priceUnits: string; description: string; inputSchema: JsonSchema; outputSchema: JsonSchema }[];
+  };
+  return s.services.map((svc) => ({
+    id: svc.id, name: svc.id, category, endpoint_url: `${base.replace(/\/$/, "")}${svc.path}`, method: svc.method,
+    price_units: svc.priceUnits, network: s.network, asset: s.asset, pay_to: s.payTo,
+    input_schema: svc.inputSchema, output_schema: svc.outputSchema, description: svc.description,
+    created_at: new Date().toISOString(), reputation: { calls: 0, success_rate: null, median_latency_ms: null },
+  }));
+}

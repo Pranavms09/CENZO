@@ -26,6 +26,5 @@ export function httpRegistry(base: string): Registry {
 
 export function registryFromEnv(env = process.env): Registry {
   if (env.REGISTRY_FIXTURE === "1") return fixtureRegistry(env.REGISTRY_FIXTURE_PATH || FIXTURE_PATH);
-  if (!env.REGISTRY_URL) throw new Error("set REGISTRY_URL, or REGISTRY_FIXTURE=1");
-  return httpRegistry(env.REGISTRY_URL);
+  return httpRegistry(env.REGISTRY_URL || "http://localhost:4020"); // registry's default local port
 }

@@ -1,7 +1,10 @@
 {
   "test": "replay",
-  "status": "not_run",
-  "summary": "Seller process not reachable at http://localhost:4021. Start seller with: SELLER_ID=data npm run seller",
-  "tx_hashes": [],
-  "ran_at": "2026-10-16T16:36:55.099Z"
+  "status": "pass",
+  "summary": "One payment authorization accepted once; sequential and parallel replay return 409 and move no extra money",
+  "tx_hashes": [
+    "0x40ddf2ed3e43523bb10780674f780b68a674a1e5a5c5233278810ccef53da73e",
+    "0x6ab8d599ce31e84a0b3e15ba74416b43f7c623b893372ca3616dc8a638543f25"
+  ],
+  "ran_at": "2026-10-16T17:14:54.331Z"
 }

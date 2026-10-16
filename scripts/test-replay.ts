@@ -2,7 +2,7 @@
 // B (race): a fresh signed payment fired 5x in parallel first -> exactly one 200 and one Transfer.
 import { decodePaymentResponseHeader } from "@x402/fetch";
 import { USDC } from "@agent/shared";
-import { buyer, buyerClients, chain, check, done, requireAddress, sellerUrl, usdc, usdcBalance, waitForTransfers } from "./lib.js";
+import { buyer, buyerClients, chain, check, done, recordLedgerPayment, requireAddress, sellerUrl, usdc, usdcBalance, waitForTransfers } from "./lib.js";
 
 const path = process.env.TEST_PATH ?? "/ping";
 const url = `${sellerUrl}${path}`;
@@ -104,6 +104,10 @@ const txB = transfers.filter((t) => t.tx === okB[0]?.tx);
 check(transfers.length === 2, `exactly 2 Transfers total (A + B), found ${transfers.length}; facilitator failures retried: ${facilitatorFailures}`);
 check(txA.length === 1 && txA[0].value === amount && txA[0].to.toLowerCase() === payTo.toLowerCase(), "A: one Transfer of the listed amount to seller");
 check(txB.length === 1 && txB[0].value === amount && txB[0].to.toLowerCase() === payTo.toLowerCase(), "B: one Transfer of the listed amount to seller");
+
+// These are real payments from the buyer wallet: put them in the ledger so reconciliation stays exact.
+for (const t of [...txA, ...txB]) await recordLedgerPayment({ service: `replay-test ${path}`, units: t.value, tx: t.tx, reason: "judged test 5 (replay), raw x402 client" });
+await (await import("../packages/shared/src/db.js")).db().end();
 
 const [b1, s1] = await Promise.all([usdcBalance(buyer.address), usdcBalance(payTo)]);
 console.log(`\nbuyer delta  ${usdc(b1 - b0)}\nseller delta ${usdc(s1 - s0)}`);

@@ -1,7 +1,9 @@
 {
   "test": "standard_client",
   "status": "pass",
-  "summary": "Full bidirectional x402 v2 compatibility proven with standard reference client and seller",
-  "tx_hashes": [],
-  "ran_at": "2026-10-16T16:37:06.600Z"
+  "summary": "Buyer paid the unmodified official x402 example seller (1000 units); ledger 1000 = chain 1000",
+  "tx_hashes": [
+    "0x2e49941c17e4619436bc1b74bb0ad065c9dcccc18a9bed47c6eaa397796983c1"
+  ],
+  "ran_at": "2026-10-16T17:12:50.495Z"
 }

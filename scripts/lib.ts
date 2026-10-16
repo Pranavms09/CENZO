@@ -1,4 +1,5 @@
 // Shared helpers for test scripts: buyer x402 client, chain reads, assertions.
+import { spawnSync } from "node:child_process";
 import "dotenv/config";
 import { createPublicClient, http, erc20Abi, parseAbiItem } from "viem";
 import { baseSepolia } from "viem/chains";
@@ -96,4 +97,23 @@ export function done(
     );
   }
   process.exitCode = (explicitStatus === "not_run" || passed) ? 0 : 1;
+}
+
+/** Run a judged test through the real buyer (apps/buyer/src/test/live.ts), which records docs/test-results. */
+export function runBuyerLive(mode: "happy" | "budget" | "price" | "junk" | "standard"): never {
+  const r = spawnSync("npx", ["tsx", "apps/buyer/src/test/live.ts", mode], { stdio: "inherit" });
+  process.exit(r.status ?? 1);
+}
+
+/**
+ * Tests that pay from the buyer wallet outside the agent (raw x402 client) must still write a ledger row,
+ * or reconciliation (every payment from the buyer wallet is in the ledger) breaks on the next run.
+ */
+export async function recordLedgerPayment(p: { service: string; units: bigint; tx: string; reason: string }): Promise<void> {
+  const { db } = await import("../packages/shared/src/db.js");
+  await db().query(
+    `INSERT INTO ledger_entries (buyer, service_id, service_name, listed_price, asked_price, amount_paid, tx_hash, status, latency_ms, reason)
+     VALUES ($1, $2, $2, $3, $3, $3, $4, 'paid', NULL, $5)`,
+    [buyer.address, p.service, p.units.toString(), p.tx, p.reason],
+  );
 }
