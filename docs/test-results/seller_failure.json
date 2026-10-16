@@ -3,5 +3,5 @@
   "status": "not_run",
   "summary": "Seller process not reachable at http://localhost:4021. Start seller with: SELLER_ID=data npm run seller",
   "tx_hashes": [],
-  "ran_at": "2026-10-16T16:29:50.764Z"
+  "ran_at": "2026-10-16T16:36:58.710Z"
 }
