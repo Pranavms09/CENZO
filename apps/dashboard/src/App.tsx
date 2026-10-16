@@ -26,6 +26,33 @@ const PAGE_COPY: Record<Tab, { title: string; subtitle: string }> = {
   tester: { title: '402 Simulator', subtitle: 'Step through the x402 handshake. Simulation only: no payment, nothing on-chain.' },
 };
 
+const units = (v: unknown) => (/^\d+$/.test(String(v)) ? String(v) : '0');
+
+// Registry GET /ledger entry (apps/registry/src/index.ts) -> UI row. Base units stay integer strings.
+// The registry has no seller or run id, so those show as '—'; service_name is the readable service label.
+function toLedgerRow(e: any): LedgerRow {
+  return {
+    id: e.id,
+    created_at: e.created_at,
+    task_id: e.task_id ?? e.run_id ?? '—',
+    buyer: e.buyer ?? '',
+    seller_id: e.seller_id ?? '—',
+    service_id: e.service_name ?? e.service_id ?? '—',
+    listed_units: units(e.listed_units ?? e.listed_price),
+    paid_units: units(e.paid_units ?? e.amount_paid),
+    tx_hash: e.tx_hash || null,
+    status: e.status,
+    reason: e.reason ?? null,
+    latency_ms: Number(e.latency_ms ?? 0),
+  };
+}
+
+const DataChip: React.FC<{ live: boolean; empty?: boolean }> = ({ live, empty }) => (
+  <span className={`status-badge ${live ? 'paid' : 'paid_output_rejected'}`}>
+    {live ? (empty ? 'Live data, no payments yet' : 'Live data') : 'Sample data'}
+  </span>
+);
+
 export const App: React.FC = () => {
   // Theme state
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
@@ -56,6 +83,9 @@ export const App: React.FC = () => {
   // Buyer address from env or default generated address
   const buyerAddress = "0x938D48ab044F3Ad16e52d5E1970CDDf741e91f34";
 
+  // 'live' once the registry answered; on a later failed poll the last live rows stay.
+  const [dataSource, setDataSource] = useState<'live' | 'sample'>('sample');
+
   // Real-time backend ledger polling check if VITE_API_BASE_URL exists
   useEffect(() => {
     const apiBase = import.meta.env.VITE_API_BASE_URL;
@@ -63,11 +93,13 @@ export const App: React.FC = () => {
 
     const fetchLedger = async () => {
       try {
-        const res = await fetch(`${apiBase}/ledger`);
+        const res = await fetch(`${apiBase}/ledger?limit=100`);
         if (res.ok) {
           const data = await res.json();
-          if (Array.isArray(data) && data.length > 0) {
-            setLedger(data);
+          const entries = Array.isArray(data) ? data : data?.entries;
+          if (Array.isArray(entries)) {
+            setLedger(entries.map(toLedgerRow));
+            setDataSource('live');
           }
         }
       } catch (err) {
@@ -122,7 +154,11 @@ export const App: React.FC = () => {
 
       <main className="main-content">
         <header className="page-header">
-          <h1 className="page-title">{PAGE_COPY[activeTab].title}</h1>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            <h1 className="page-title">{PAGE_COPY[activeTab].title}</h1>
+            {activeTab === 'ledger' && <DataChip live={dataSource === 'live'} empty={ledger.length === 0} />}
+            {(activeTab === 'registry' || activeTab === 'reputation' || activeTab === 'tasks') && <DataChip live={false} />}
+          </div>
           <p className="page-subtitle">{PAGE_COPY[activeTab].subtitle}</p>
         </header>
 
