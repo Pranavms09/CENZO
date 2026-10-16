@@ -9,9 +9,8 @@ export type Category = "data" | "inference" | "scraping";
 export type Listing = {
   id: string; // service_id
   name: string;
-  seller_id?: string;
   category: Category;
-  endpoint: string; // full URL including path
+  endpoint_url: string; // full URL including path
   method: "GET" | "POST";
   price_units: string;
   network: string;
@@ -20,11 +19,12 @@ export type Listing = {
   input_schema: JsonSchema;
   output_schema: JsonSchema;
   description?: string;
-  reputation?: { calls?: number; successes?: number; median_latency_ms?: number | null };
+  created_at?: string;
+  reputation?: { calls?: number; success_rate?: number | null; median_latency_ms?: number | null };
 };
 
 /** Strike key: one seller may list several services; strike the wallet that gets paid. */
-export const sellerKey = (l: Listing) => (l.seller_id ?? l.pay_to).toLowerCase();
+export const sellerKey = (l: Listing) => l.pay_to.toLowerCase();
 
 /** Reason a listing is unusable, or null if it is fine. */
 export function listingProblem(l: Listing): string | null {
@@ -35,7 +35,7 @@ export function listingProblem(l: Listing): string | null {
   if (!l.input_schema || typeof l.input_schema !== "object" || !l.output_schema || typeof l.output_schema !== "object") return "missing schemas";
   if (l.method !== "GET" && l.method !== "POST") return `method ${l.method}`;
   try {
-    const u = new URL(l.endpoint);
+    const u = new URL(l.endpoint_url);
     if (u.protocol !== "https:" && u.protocol !== "http:") return "endpoint protocol";
   } catch {
     return "bad endpoint";
@@ -95,17 +95,22 @@ export function maxBatch(l: Listing): number {
 
 export type Ranked = { listing: Listing; why: string };
 
+const SCALE = 1_000_000n;
+
 /**
- * Rank by expected cost per valid output = price / reliability, reliability = (successes+1)/(calls+2).
- * Compared exactly with bigint cross-multiplication. Tie-break: median latency, then price.
+ * Rank by expected cost per valid output = price / reliability, reliability = (success_rate*calls + 1)/(calls + 2)
+ * (0.5 with no history). success_rate is scaled to an integer so comparison is exact bigint cross-multiplication.
+ * Tie-break: median latency, then price.
  */
 export function rank(listings: Listing[]): Ranked[] {
   const r = listings.map((l) => {
-    const calls = BigInt(Math.max(0, Math.floor(l.reputation?.calls ?? 0)));
-    const succ = BigInt(Math.min(Number(calls), Math.max(0, Math.floor(l.reputation?.successes ?? 0))));
+    const rate = l.reputation?.success_rate;
+    const known = typeof rate === "number" && rate >= 0 && rate <= 1;
+    const calls = known ? BigInt(Math.max(0, Math.floor(l.reputation?.calls ?? 0))) : 0n;
+    const succ = known ? BigInt(Math.round(rate * Number(calls) * Number(SCALE))) : 0n; // successes x SCALE
     const price = BigInt(l.price_units);
-    // cost = price * (calls+2) / (succ+1)
-    return { l, num: price * (calls + 2n), den: succ + 1n, price, calls, succ, lat: l.reputation?.median_latency_ms ?? Number.MAX_SAFE_INTEGER };
+    // cost = price / reliability = price * (calls+2) * SCALE / (succ + SCALE)
+    return { l, num: price * (calls + 2n) * SCALE, den: succ + SCALE, price, calls, rate: known ? rate : null, lat: l.reputation?.median_latency_ms ?? Number.MAX_SAFE_INTEGER };
   });
   r.sort((a, b) => {
     const x = a.num * b.den, y = b.num * a.den;
@@ -113,9 +118,10 @@ export function rank(listings: Listing[]): Ranked[] {
     if (a.lat !== b.lat) return a.lat - b.lat;
     return a.price < b.price ? -1 : a.price > b.price ? 1 : 0;
   });
-  return r.map(({ l, price, calls, succ, lat }) => ({
+  return r.map(({ l, num, den, price, calls, rate, lat }) => ({
     listing: l,
-    why: `price ${price} units, reliability ${succ + 1n}/${calls + 2n} (${succ}/${calls} past successes)` +
+    why: `price ${price} units, reliability ${(Number(den) / Number((calls + 2n) * SCALE)).toFixed(3)} ` +
+      `(${rate === null || calls === 0n ? "no history" : `${Math.round(rate * 100)}% of ${calls} calls`}), expected cost ${num / den} units per valid output` +
       (lat !== Number.MAX_SAFE_INTEGER ? `, median latency ${lat}ms` : ""),
   }));
 }

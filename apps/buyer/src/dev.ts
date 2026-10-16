@@ -67,9 +67,9 @@ export function mountDev(app: Express, buyer: Address, registry: Registry): void
       res.json({
         source: process.env.REGISTRY_FIXTURE === "1" ? "fixture" : "registry",
         services: lists.flat().map((l) => ({
-          id: l.id, name: l.name, category: l.category, endpoint: l.endpoint, method: l.method, price_units: l.price_units,
+          id: l.id, name: l.name, category: l.category, endpoint_url: l.endpoint_url, method: l.method, price_units: l.price_units,
           pay_to: l.pay_to, description: l.description ?? null,
-          calls: l.reputation?.calls ?? 0, successes: l.reputation?.successes ?? 0, median_latency_ms: l.reputation?.median_latency_ms ?? null,
+          calls: l.reputation?.calls ?? 0, success_rate: l.reputation?.success_rate ?? null, median_latency_ms: l.reputation?.median_latency_ms ?? null,
         })),
       });
     } catch (e) { fail(res, e); }

@@ -36,7 +36,7 @@ export function checkOffer(pr: PaymentRequired, l: Listing): OfferCheck {
   } catch {
     return { ok: false, reason: "402 has no valid resource.url" };
   }
-  if (host !== new URL(l.endpoint).host) return { ok: false, reason: `resource host ${host} differs from listed ${new URL(l.endpoint).host}` };
+  if (host !== new URL(l.endpoint_url).host) return { ok: false, reason: `resource host ${host} differs from listed ${new URL(l.endpoint_url).host}` };
   if (!Array.isArray(pr.accepts) || pr.accepts.length === 0) return { ok: false, reason: "402 has no accepts" };
 
   const all = pr.accepts.map((o) => ({ o, p: offerProblems(o, l) }));

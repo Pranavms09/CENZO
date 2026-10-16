@@ -53,12 +53,15 @@ const check = (ok: boolean, label: string) => { console.log(`${ok ? "PASS" : "FA
   const inf = stubListing(1, "x", { method: "POST", input_schema: { type: "object", properties: { texts: { type: "array", maxItems: 2 } } } });
   check(maxBatch(inf) === 2, "maxBatch read from input_schema");
   const r = rank([
-    stubListing(1, "a", { price_units: "1000", reputation: { calls: 10, successes: 2 } }),
-    stubListing(1, "b", { price_units: "3000", reputation: { calls: 10, successes: 10 } }),
+    stubListing(1, "a", { price_units: "1000", reputation: { calls: 10, success_rate: 0.2 } }),
+    stubListing(1, "b", { price_units: "3000", reputation: { calls: 10, success_rate: 1 } }),
     stubListing(1, "c", { price_units: "2000" }),
   ]);
-  // a: 1000*12/3=4000; b: 3000*12/11=3272; c: 2000*2/1=4000 -> b first, then a/c tie broken by price: a.
+  // reliability (rate*calls+1)/(calls+2): a 3/12 -> 4000; b 11/12 -> 3272; c none -> 0.5 -> 4000. b first, a/c tie broken by price: a.
   check(r.map((x) => x.listing.id).join() === "stub-b,stub-a,stub-c", `ranking by price/reliability: ${r.map((x) => x.listing.id).join()}`);
+  check(/reliability 0\.500 \(no history\)/.test(r[2].why) && /reliability 0\.917 \(100% of 10 calls\)/.test(r[0].why), `no history gives 0.5: ${r[2].why}`);
+  const nul = rank([stubListing(1, "n", { reputation: { calls: 50, success_rate: null } })])[0];
+  check(/0\.500/.test(nul.why), "success_rate null treated as no history");
 }
 
 // --- Payment engine against stubs -------------------------------------------
@@ -209,10 +212,10 @@ for (const name of ["overpriced", "otherpayto", "otherasset", "othernetwork", "n
   const b = new Budget(5000n);
   const strikes = new Set<string>();
   const junk = stubListing(PORT, "junk", { price_units: "1000" });
-  const good = stubListing(PORT, "good2", { price_units: "1000", reputation: { calls: 0, successes: 0, median_latency_ms: 9999 } });
-  junk.reputation = { calls: 0, successes: 0, median_latency_ms: 1 }; // junk ranks first
+  const good = stubListing(PORT, "good2", { price_units: "1000", reputation: { calls: 0, success_rate: null, median_latency_ms: 9999 } });
+  junk.reputation = { calls: 0, success_rate: null, median_latency_ms: 1 }; // junk ranks first
   const res = await buyWithFailover([junk, good], { page: 1 }, { budget: b, sem: new Semaphore(1), strikes, run: { id: "unit" }, deps: d, steps: [], pending: [] });
-  check(res.ok && res.listing.id === "stub-good2" && strikes.has("stub-junk") && b.spent === 2000n &&
+  check(res.ok && res.listing.id === "stub-good2" && strikes.has(junk.pay_to.toLowerCase()) && b.spent === 2000n &&
     [...d.store.ledger.values()].map((r) => r.status).join() === "paid_output_rejected,paid", "failover: junk rejected and struck, re-bought from good seller");
 }
 
@@ -222,7 +225,7 @@ for (const name of ["overpriced", "otherpayto", "otherasset", "othernetwork", "n
   const b = new Budget(5000n);
   const strikes = new Set<string>();
   const res = await buyWithFailover([stubListing(PORT, "error500")], { page: 1 }, { budget: b, sem: new Semaphore(1), strikes, run: { id: "unit" }, deps: d, steps: [], pending: [] });
-  check(!res.ok && d.store.intents.size === 2 && !strikes.has("stub-error500") && b.reserved === 0n && b.spent === 0n, "not-charged failure retried once, not struck");
+  check(!res.ok && d.store.intents.size === 2 && strikes.size === 0 && b.reserved === 0n && b.spent === 0n, "not-charged failure retried once, not struck");
 }
 
 server.close();

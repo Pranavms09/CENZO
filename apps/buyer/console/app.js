@@ -107,9 +107,9 @@ async function loadServices() {
   const { services, source } = await api("/dev/services");
   fill($("services"), services.map((s) => el("tr", { title: s.description || "" },
     el("td", { text: s.name, title: s.id }), el("td", { text: s.category }), money(s.price_units),
-    el("td", { text: s.calls ? `${Math.round((100 * s.successes) / s.calls)}% (${s.successes}/${s.calls})` : "no history" }),
+    el("td", { text: s.calls && s.success_rate !== null ? `${(s.success_rate * 100).toFixed(1)}% of ${s.calls}` : "no history" }),
     el("td", { text: s.median_latency_ms === null ? "–" : `${s.median_latency_ms} ms`, cls: "num" }),
-    el("td", { text: `${s.method} ${s.endpoint}`, cls: "mono" }))));
+    el("td", { text: `${s.method} ${s.endpoint_url}`, cls: "mono" }))));
   $("ssource").textContent = `source: ${source}`;
 }
 

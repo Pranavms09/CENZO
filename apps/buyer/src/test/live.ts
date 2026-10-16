@@ -113,14 +113,14 @@ if (mode === "happy") {
   app.get("/books", (_q, res) => res.json({ page: 1, books: "trust me" }));
   const srv = await new Promise<import("node:http").Server>((r) => { const s = app.listen(4933, "127.0.0.1", () => r(s)); });
   const good = (await registry.list("scraping"))[0];
-  const junk: Listing = { ...good, id: "junk-books", name: "junk-books", seller_id: "junk", endpoint: "http://127.0.0.1:4933/books", price_units: "1000", pay_to: payTo };
+  const junk: Listing = { ...good, id: "junk-books", name: "junk-books", endpoint_url: "http://127.0.0.1:4933/books", price_units: "1000", pay_to: payTo };
   const b = new Budget(20_000n);
   const strikes = new Set<string>();
   const steps: Run["steps"] = [];
   const r = await buyWithFailover([junk, good], { page: 1 }, { budget: b, sem: new Semaphore(1), strikes, run: { id: "live-junk" }, deps, steps, pending: [] });
   for (const s of steps) console.log(`  ${s.status.padEnd(22)} ${s.service_name.padEnd(12)} ${s.units.padStart(6)} ${s.tx_hash ? EXPLORER_TX + s.tx_hash : ""} ${s.reason ?? ""}`);
   check(steps[0]?.status === "paid_output_rejected" && !!steps[0]?.tx_hash, "junk seller: paid_output_rejected with tx");
-  check(strikes.has("junk"), "junk seller struck");
+  check(strikes.has(payTo.toLowerCase()), "junk seller struck");
   check(r.ok && r.listing.id === good.id && steps[1]?.status === "paid", "re-bought from good seller");
   check(b.spent === 6000n, `spent ${b.spent} = 1000 junk + 5000 good`);
   srv.close();
@@ -130,7 +130,7 @@ if (mode === "happy") {
   const url = process.env.STANDARD_URL ?? "http://localhost:4021/weather";
   const payTo = requireAddress(process.env.STANDARD_PAYTO_VAR ?? "SELLER_ADVERSARIAL_ADDRESS");
   const listing: Listing = {
-    id: "x402-example-weather", name: "weather", category: "data", endpoint: url, method: "GET", price_units: "1000",
+    id: "x402-example-weather", name: "weather", category: "data", endpoint_url: url, method: "GET", price_units: "1000",
     network: NETWORK, asset: USDC, pay_to: payTo, input_schema: { type: "object" },
     output_schema: { type: "object", required: ["report"], properties: { report: { type: "object", required: ["weather", "temperature"] } } },
   };

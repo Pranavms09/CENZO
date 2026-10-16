@@ -52,7 +52,7 @@ Guards (no browser token): `budget_units` 1..`MAX_TASK_BUDGET_UNITS` (200000), `
 
 ## Selection
 
-Valid listings only, minus struck sellers and incompatible input schemas. Rank by `price × (calls+2) / (successes+1)`, then median latency, then price. Canonical inputs: scraping `{page}`, data `{base, quote}`, inference `{texts}`; aliases `pageNumber`, `from`, `to`, `text`. GET sends query strings, POST JSON.
+Listing shape (registry contract): `id, name, category, endpoint_url, method, price_units, asset, network, pay_to, input_schema, output_schema, description, created_at, reputation{calls, success_rate (0..1 or null), median_latency_ms}`. Valid listings only, minus struck sellers (keyed by `pay_to`) and incompatible input schemas. Reliability `(success_rate × calls + 1) / (calls + 2)` (0.5 with no history); rank by `price / reliability`, then median latency, then price. Canonical inputs: scraping `{page}`, data `{base, quote}`, inference `{texts}`; aliases `pageNumber`, `from`, `to`, `text`. GET sends query strings, POST JSON.
 
 ## Pipeline
 

@@ -15,10 +15,10 @@ for (const base of urls) {
   for (const svc of s.services) {
     if (svc.id === "ping" || !CATEGORY[s.seller]) continue;
     out.push({
-      id: `${s.seller}-${svc.id}`, name: svc.id, seller_id: s.seller, category: CATEGORY[s.seller], endpoint: `${base}${svc.path}`,
+      id: `${s.seller}-${svc.id}`, name: svc.id, category: CATEGORY[s.seller], endpoint_url: `${base}${svc.path}`,
       method: svc.method, price_units: svc.priceUnits, network: s.network, asset: s.asset, pay_to: s.payTo,
       input_schema: svc.inputSchema as Listing["input_schema"], output_schema: svc.outputSchema as Listing["output_schema"],
-      description: svc.description, reputation: { calls: 0, successes: 0, median_latency_ms: null },
+      description: svc.description, created_at: new Date().toISOString(), reputation: { calls: 0, success_rate: null, median_latency_ms: null },
     });
   }
 }

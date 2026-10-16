@@ -6,6 +6,8 @@ import { NETWORK, USDC, USDC_EIP712 } from "@agent/shared";
 import type { Listing } from "../listing.js";
 
 export const PAY_TO = "0x00000000000000000000000000000000000000a1";
+/** Each stub seller has its own wallet (strikes are keyed by pay_to). */
+export const payToFor = (name: string) => "0x" + Buffer.from(name.padEnd(20, "_").slice(0, 20)).toString("hex");
 export const OTHER = "0x00000000000000000000000000000000000000b2";
 export const FAKE_TX = "0x" + "ab".repeat(32);
 
@@ -53,7 +55,7 @@ export function startStub(port: number): Promise<Server> {
         x402Version: b.version ?? 2,
         resource: { url: `http://${b.resourceHost ?? req.get("host")}${req.originalUrl}`, description: "stub", mimeType: "application/json" },
         accepts: [{
-          scheme: "exact", network: NETWORK, asset: USDC, amount: "1000", payTo: PAY_TO, maxTimeoutSeconds: 60,
+          scheme: "exact", network: NETWORK, asset: USDC, amount: "1000", payTo: payToFor(req.params.name), maxTimeoutSeconds: 60,
           extra: { ...USDC_EIP712 }, ...b.offer,
         }],
       };
@@ -77,8 +79,8 @@ export function startStub(port: number): Promise<Server> {
 
 export function stubListing(port: number, name: string, over: Partial<Listing> = {}): Listing {
   return {
-    id: `stub-${name}`, name: `stub ${name}`, seller_id: `stub-${name}`, category: "scraping",
-    endpoint: `http://127.0.0.1:${port}/${name}`, method: "GET", price_units: "1000",
-    network: NETWORK, asset: USDC, pay_to: PAY_TO, input_schema: IN, output_schema: OUT, ...over,
+    id: `stub-${name}`, name: `stub ${name}`, category: "scraping",
+    endpoint_url: `http://127.0.0.1:${port}/${name}`, method: "GET", price_units: "1000",
+    network: NETWORK, asset: USDC, pay_to: payToFor(name), input_schema: IN, output_schema: OUT, ...over,
   };
 }

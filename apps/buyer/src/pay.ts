@@ -55,7 +55,7 @@ export async function attempt(
   const log = d.log ?? ((m: string) => console.log(m));
   const t0 = now();
 
-  const url = new URL(l.endpoint);
+  const url = new URL(l.endpoint_url);
   const init: RequestInit = { method: l.method, redirect: "manual", headers: {} };
   if (l.method === "GET") for (const [k, v] of Object.entries(input)) url.searchParams.set(k, String(v));
   else {
