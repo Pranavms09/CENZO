@@ -26,5 +26,16 @@ FACILITATOR_URL=http://localhost:4040 npm run dev:sellers
 ```
 `assertTestnetEnv()` accepts any https URL, or http on localhost. Unset it to go back to x402.org.
 
+## Deploying on Render
+Facilitator web service env vars:
+| Var | Value |
+|---|---|
+| `FACILITATOR_PRIVATE_KEY` | gas wallet key (secret) |
+| `FACILITATOR_PAYTO_ALLOWLIST` | seller-data, seller-scraping, seller-inference addresses; add `SELLER_ADVERSARIAL_ADDRESS` if its junk route must settle |
+| `PORT` | set by Render |
+| `FACILITATOR_RATE_PER_MIN` | optional, default 300 per IP (sellers share Render egress IPs: keep it generous) |
+
+Sellers: set `FACILITATOR_URL=https://<facilitator>.onrender.com`. Fallback in one step: delete `FACILITATOR_URL` from the sellers (default `https://x402.org/facilitator`) and redeploy. The judges' own sellers use their own facilitator; this only affects ours.
+
 ## Tests
 `npm run test:facilitator` (policy, queue; no network). Live: `npm -w @agent/facilitator run test:load -- 20 5` (20 sequential + 5 parallel, real USDC, needs ETH in the gas wallet).
