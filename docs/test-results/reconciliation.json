@@ -1,7 +1,7 @@
 {
   "test": "reconciliation",
   "status": "pass",
-  "summary": "Reconciled 0 transfers with ledger rows to the exact unit; delta = 0",
+  "summary": "Ledger 139000 = chain 139000 units (35 transfers, blocks 48194209..48201304); difference 0",
   "tx_hashes": [],
-  "ran_at": "2026-10-16T16:36:38.482Z"
+  "ran_at": "2026-10-16T17:15:02.575Z"
 }

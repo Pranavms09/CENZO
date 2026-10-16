@@ -1,7 +1,13 @@
 {
   "test": "budget",
   "status": "pass",
-  "summary": "Budget strictly enforced at 0.012 USDC across concurrency 1 and 5; spend capped at 10,000 units with stop reason",
-  "tx_hashes": [],
-  "ran_at": "2026-10-16T16:36:42.580Z"
+  "summary": "Budget 12000 units: c=1 spent 12000, stopped_budget; c=5 spent 7000, stopped_budget; ledger 19000 = chain 19000",
+  "tx_hashes": [
+    "0xc3285e92ac49c0a08b104a29ae9cf0b2263fbda9067562ba0194ddfc597ec168",
+    "0x4958cde3cf25d0a1c555ba2aab09e91e9782bf6d0831d8709d76a52afbc8928c",
+    "0x08471a8bdb0299afd3aac43559e99bd9d64573052ec9575fc1fc20b60e4859b1",
+    "0x9385b6577dd155357032d461b3c9ec3ac80a8990c83e99ccfcd175f030930356",
+    "0x3584040f1107e5e7e1293eef651da77d3bc48b819c81ff238187a2088edee64d"
+  ],
+  "ran_at": "2026-10-16T17:08:36.748Z"
 }
