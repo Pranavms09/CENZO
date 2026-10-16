@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Play, CheckCircle2, Terminal, ExternalLink, Activity } from 'lucide-react';
+import { Play, CheckCircle2, AlertCircle, ArrowRight, ShieldCheck, Terminal, ExternalLink } from 'lucide-react';
 import { ServiceItem, LedgerRow } from '../types';
 import { formatUsdc, EXPLORER_TX_BASE } from '../utils/format';
 
@@ -90,26 +90,9 @@ export const LiveTesterView: React.FC<LiveTesterViewProps> = ({ services, buyerA
 
   return (
     <div className="live-runner-box">
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px', flexWrap: 'wrap', gap: '14px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-            <span style={{ 
-              display: 'inline-flex', 
-              alignItems: 'center', 
-              gap: '4px',
-              padding: '2px 8px', 
-              borderRadius: 'var(--radius-full)', 
-              background: 'var(--accent-cyan-soft)', 
-              color: 'var(--accent-cyan)',
-              fontSize: '0.72rem',
-              fontWeight: 700,
-              fontFamily: 'var(--font-mono)'
-            }}>
-              <Activity size={12} />
-              INTERACTIVE TESTBENCH
-            </span>
-          </div>
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.35rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', fontWeight: 700 }}>
             Live x402 Protocol Testbench & Judge Simulator
           </h2>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
@@ -121,10 +104,10 @@ export const LiveTesterView: React.FC<LiveTesterViewProps> = ({ services, buyerA
           id="execute-test-btn"
           onClick={runPaymentSimulation} 
           disabled={isLoading}
-          className="btn btn-primary"
+          className="btn-primary"
         >
-          <Play size={15} />
-          <span>{isLoading ? 'Executing 402 Handshake...' : 'Trigger Paid Call'}</span>
+          <Play size={14} />
+          {isLoading ? 'Executing 402 Handshake...' : 'Trigger Paid Call'}
         </button>
       </div>
 
@@ -234,16 +217,16 @@ export const LiveTesterView: React.FC<LiveTesterViewProps> = ({ services, buyerA
             <div 
               key={step.num}
               style={{
-                padding: '12px 14px',
+                padding: '12px',
                 borderRadius: 'var(--radius-md)',
-                background: isActive ? 'var(--accent-cyan-soft)' : 'var(--bg-tertiary)',
-                border: `1px solid ${isActive ? 'var(--accent-cyan)' : isDone ? '#10B981' : 'var(--border-color)'}`,
-                transition: 'all 0.25s ease'
+                background: isActive ? 'rgba(99, 102, 241, 0.15)' : 'var(--bg-tertiary)',
+                border: `1px solid ${isActive ? 'var(--primary)' : isDone ? '#10b981' : 'var(--border-subtle)'}`,
+                transition: 'all 0.2s ease'
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 600, fontSize: '0.82rem' }}>
-                {isDone ? <CheckCircle2 size={14} color="#10B981" /> : null}
-                <span style={{ color: isActive ? 'var(--accent-cyan)' : isDone ? '#047857' : 'var(--text-primary)' }}>
+                {isDone ? <CheckCircle2 size={13} color="#10b981" /> : null}
+                <span style={{ color: isActive ? 'var(--primary)' : isDone ? '#10b981' : 'var(--text-primary)' }}>
                   {step.title}
                 </span>
               </div>
@@ -257,27 +240,26 @@ export const LiveTesterView: React.FC<LiveTesterViewProps> = ({ services, buyerA
 
       {/* Terminal Telemetry Log */}
       <div style={{
-        background: '#0F172A',
+        background: '#040608',
         borderRadius: 'var(--radius-md)',
-        border: '1px solid var(--border-color)',
-        padding: '18px',
+        border: '1px solid var(--border-subtle)',
+        padding: '16px',
         fontFamily: 'var(--font-mono)',
         fontSize: '0.78rem',
-        boxShadow: 'inset 0 2px 4px rgba(0, 0, 0, 0.2)'
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#94A3B8', marginBottom: '10px', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '8px' }}>
-          <Terminal size={14} color="var(--accent-cyan)" />
-          <span style={{ letterSpacing: '0.08em', fontWeight: 600 }}>REAL-TIME PROTOCOL TELEMETRY CONSOLE</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-muted)', marginBottom: '8px', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '6px' }}>
+          <Terminal size={13} />
+          <span>REAL-TIME PROTOCOL TELEMETRY CONSOLE</span>
         </div>
 
         {logs.length === 0 ? (
-          <div style={{ color: '#64748B', fontStyle: 'italic', padding: '12px 0' }}>
+          <div style={{ color: 'var(--text-muted)', fontStyle: 'italic', padding: '12px 0' }}>
             Click &ldquo;Trigger Paid Call&rdquo; to initiate live x402 handshake verification.
           </div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '180px', overflowY: 'auto' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '180px', overflowY: 'auto' }}>
             {logs.map((l, i) => (
-              <div key={i} style={{ color: l.includes('SUCCESS') ? '#34D399' : l.includes('402') ? '#FBBF24' : '#E2E8F0' }}>
+              <div key={i} style={{ color: l.includes('SUCCESS') ? '#34d399' : l.includes('402') ? '#fbbf24' : '#e2e8f0' }}>
                 {l}
               </div>
             ))}
@@ -285,14 +267,14 @@ export const LiveTesterView: React.FC<LiveTesterViewProps> = ({ services, buyerA
         )}
 
         {settledTx && (
-          <div style={{ marginTop: '14px', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-            <span style={{ color: '#34D399', fontWeight: 600 }}>On-Chain Settlement Confirmed:</span>
+          <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span style={{ color: '#34d399', fontWeight: 600 }}>On-Chain Settlement Confirmed:</span>
             <a 
               href={`${EXPLORER_TX_BASE}${settledTx}`} 
               target="_blank" 
               rel="noopener noreferrer" 
               className="tx-link"
-              style={{ color: '#00BFD6' }}
+              style={{ color: '#38bdf8' }}
             >
               {settledTx}
               <ExternalLink size={12} />
@@ -303,5 +285,3 @@ export const LiveTesterView: React.FC<LiveTesterViewProps> = ({ services, buyerA
     </div>
   );
 };
-
-export default LiveTesterView;
