@@ -19,3 +19,11 @@ Phase 1: replay protection, no-charge-on-failure, three real sellers. DONE (2026
 
 ## Next
 1. Phase 2 (on request): registry API, `GET /ledger`.
+
+## Dashboard (branch `dashboard`)
+- Done: Run a Task page `/task` (form, 1s polling, budget meter, steps+tx links, explanation, `stopped_budget` shows API `stop_reason`); mock buyer `apps/dashboard/src/api/mockBuyer.ts`; `public/_redirects`; `VITE_BUYER_API_URL` (default :4030).
+- Verified: `npm run typecheck`, `npm run build -w apps/dashboard` pass. Not browser-tested; buyer HTTP API (`POST /tasks`, `GET /tasks/:id`) not in repo yet.
+- Theme: all pages use CSS vars (`styles/index.css`); light/dark/system toggle in header (localStorage, try/catch). Not visually checked.
+- Error banners: shared `ErrorBanner` on all pages; live registry calls throw (no silent mock fallback). Buyer client normalizes string unit amounts (real buyer on origin/main sends strings).
+- Not tested live: no registry on this branch, no .env/Postgres/Docker locally. Overview/Claims use legacy `/claims`, `/ledger` shapes absent from API_CONTRACT.
+- Open: Judge Mode, deploy (needs Render URLs).

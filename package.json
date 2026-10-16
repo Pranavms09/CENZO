@@ -19,7 +19,10 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test:replay": "tsx scripts/test-replay.ts",
     "test:failure": "tsx scripts/test-failure.ts",
-    "test:unit": "tsx scripts/test-service.ts"
+    "test:unit": "tsx scripts/test-service.ts",
+    "dashboard": "npm run dev --workspace=@agent/dashboard",
+    "dashboard:build": "npm run build --workspace=@agent/dashboard",
+    "dashboard:typecheck": "npm run typecheck --workspace=@agent/dashboard"
   },
   "devDependencies": {
     "@types/node": "^22.13.4",
