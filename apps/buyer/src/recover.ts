@@ -11,7 +11,7 @@ export async function recoverIntents(d: PayDeps): Promise<void> {
     let tx: string | null = null;
     if (used) {
       const b = await d.chain.blockNumber();
-      tx = await d.chain.findAuthorizationTx(i.payer as Address, i.nonce as Hex, b > 50_000n ? b - 50_000n : 0n).catch(() => null);
+      tx = await d.chain.findAuthorizationTx(i.payer as Address, i.nonce as Hex, b > 5_000n ? b - 5_000n : 0n).catch(() => null);
     }
     const status = used ? "paid" : "failed_not_charged";
     let ledgerId = i.ledger_id;

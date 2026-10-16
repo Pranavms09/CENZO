@@ -139,7 +139,7 @@ export async function attempt(
     try {
       let start: bigint;
       if (fromBlock !== null) start = fromBlock;
-      else { const b = await d.chain.blockNumber(); start = b > 5000n ? b - 5000n : 0n; }
+      else { const b = await d.chain.blockNumber(); start = b > 2000n ? b - 2000n : 0n; }
       return await d.chain.findAuthorizationTx(auth.from, auth.nonce, start);
     } catch {
       return null;
