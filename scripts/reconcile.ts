@@ -114,7 +114,7 @@ async function main() {
   // 2. Query ledger entries in Postgres for status IN ('paid', 'paid_output_rejected')
   const { rows } = await db().query<{ total_paid: string; row_count: string }>(
     `SELECT 
-       COALESCE(SUM(amount_paid), 0)::text AS total_paid,
+       COALESCE(SUM(amount_paid::numeric), 0)::text AS total_paid,
        COUNT(*)::text AS row_count
      FROM ledger_entries
      WHERE buyer ILIKE $1 AND status IN ('paid', 'paid_output_rejected')`,

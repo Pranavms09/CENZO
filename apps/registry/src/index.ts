@@ -414,18 +414,18 @@ app.get("/ledger", async (req: Request, res: Response) => {
     );
 
     const entries = rows.map((r) => ({
-      id: Number(r.id),
+      id: String(r.id),
       created_at: r.created_at.toISOString(),
       buyer: r.buyer,
       service_id: r.service_id,
       service_name: r.service_name,
       listed_price: r.listed_price.toString(),
-      asked_price: r.asked_price.toString(),
+      asked_price: r.asked_price != null ? r.asked_price.toString() : null,
       amount_paid: r.amount_paid.toString(),
       tx_hash: r.tx_hash ?? null,
-      explorer_url: r.tx_hash ? `${EXPLORER_TX}${r.tx_hash}` : null,
+      explorer_url: r.explorer_url ?? (r.tx_hash ? `${EXPLORER_TX}${r.tx_hash}` : null),
       status: r.status,
-      latency_ms: Number(r.latency_ms),
+      latency_ms: Number(r.latency_ms ?? 0),
       reason: r.reason ?? null,
     }));
 
@@ -442,7 +442,7 @@ app.get("/ledger/summary", async (_req: Request, res: Response) => {
       SELECT 
         status,
         COUNT(*)::text AS status_count,
-        COALESCE(SUM(amount_paid) FILTER (WHERE status IN ('paid', 'paid_output_rejected')), 0)::text AS status_units
+        COALESCE(SUM(amount_paid::numeric) FILTER (WHERE status IN ('paid', 'paid_output_rejected')), 0)::text AS status_units
       FROM ledger_entries
       GROUP BY status
     `);
