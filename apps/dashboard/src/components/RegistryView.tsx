@@ -79,7 +79,7 @@ export const RegistryView: React.FC<RegistryViewProps> = ({ services, onTriggerT
               onChange={e => setMaxPriceUnits(Number(e.target.value))}
               style={{ width: '110px', accentColor: 'var(--primary)' }}
             />
-            <span className="mono-text" style={{ fontWeight: 600, color: '#38bdf8' }}>
+            <span className="mono-text" style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
               ${formatUsdc(maxPriceUnits)}
             </span>
           </div>

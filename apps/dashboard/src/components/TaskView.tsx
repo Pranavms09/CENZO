@@ -90,7 +90,7 @@ export const TaskView: React.FC<TaskViewProps> = ({ tasks, ledger }) => {
               <span style={{ color: 'var(--text-muted)', fontSize: '0.72rem', textTransform: 'uppercase' }}>
                 Budget Remaining
               </span>
-              <span className="budget-chip-val" style={{ color: '#38bdf8' }}>
+              <span className="budget-chip-val" style={{ color: 'var(--text-primary)' }}>
                 ${formatUsdc(activeTask.remaining_units)} USDC
               </span>
             </div>

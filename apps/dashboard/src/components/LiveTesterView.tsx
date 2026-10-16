@@ -219,7 +219,7 @@ export const LiveTesterView: React.FC<LiveTesterViewProps> = ({ services, buyerA
               style={{
                 padding: '12px',
                 borderRadius: 'var(--radius-md)',
-                background: isActive ? 'rgba(99, 102, 241, 0.15)' : 'var(--bg-tertiary)',
+                background: isActive ? 'var(--accent-soft)' : 'var(--bg-tertiary)',
                 border: `1px solid ${isActive ? 'var(--primary)' : isDone ? '#10b981' : 'var(--border-subtle)'}`,
                 transition: 'all 0.2s ease'
               }}
@@ -240,7 +240,7 @@ export const LiveTesterView: React.FC<LiveTesterViewProps> = ({ services, buyerA
 
       {/* Terminal Telemetry Log */}
       <div style={{
-        background: '#040608',
+        background: 'var(--bg-code)',
         borderRadius: 'var(--radius-md)',
         border: '1px solid var(--border-subtle)',
         padding: '16px',
@@ -259,7 +259,7 @@ export const LiveTesterView: React.FC<LiveTesterViewProps> = ({ services, buyerA
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '180px', overflowY: 'auto' }}>
             {logs.map((l, i) => (
-              <div key={i} style={{ color: l.includes('SUCCESS') ? '#34d399' : l.includes('402') ? '#fbbf24' : '#e2e8f0' }}>
+              <div key={i} style={{ color: l.includes('SUCCESS') ? '#34d399' : l.includes('402') ? '#fbbf24' : 'var(--text-code)' }}>
                 {l}
               </div>
             ))}
@@ -274,7 +274,7 @@ export const LiveTesterView: React.FC<LiveTesterViewProps> = ({ services, buyerA
               target="_blank" 
               rel="noopener noreferrer" 
               className="tx-link"
-              style={{ color: '#38bdf8' }}
+              style={{ color: 'var(--text-primary)' }}
             >
               {settledTx}
               <ExternalLink size={12} />
