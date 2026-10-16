@@ -62,7 +62,7 @@ Estimate, scrape pages (parallel), filter and sort locally, one FX call, summari
 
 ## Tests
 
-`npm -w @agent/buyer run test:unit` (no network), `test:store` (Postgres), `test:live -- happy|budget|price|junk|standard` (real USDC; sellers on 4021-4023, fixture from `npm -w @agent/buyer run fixture`).
+`npm -w @agent/buyer run test:unit` (no network), `test:store` (Postgres). Judged runners `npm run test:happy|budget|price|junk|standard` all run `apps/buyer/src/test/live.ts` against the real buyer with real USDC. Listings come from `REGISTRY_URL` (default `http://localhost:4020`, seeded by `npm run seed`) or `REGISTRY_FIXTURE=1` (snapshot via `npm -w @agent/buyer run fixture`). price and junk use the adversarial seller (`SELLER_ID=adversarial PORT=4024`); standard needs `STANDARD_URL` ([STANDARD-CLIENT.md](STANDARD-CLIENT.md)). A missing dependency records `not_run`, a crash records `fail`; results go to `docs/test-results/`. Reconciliation (one implementation, `packages/shared/src/reconcile.ts`) is used by `scripts/reconcile.ts`, `test:reconcile`, `/dev/reconcile` and the live runners. Tests that pay from the buyer wallet outside the agent (`test:replay`) write ledger rows too.
 
 ## Dev console
 

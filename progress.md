@@ -20,6 +20,11 @@ Phase 3 (buyer agent, `apps/buyer`) built and tested. Phase 2 (registry) is with
 - Done: reconcile breakdown, branch, contract alignment (`endpoint_url`, `success_rate`), unusable-output rejection, dev console, `apps/facilitator` (offline tests pass), `docs/API_CONTRACT.md`.
 - Pending: facilitator live tests (load 20+5, replay, failure, happy, budget, junk via `FACILITATOR_URL=http://localhost:4040`). Gas wallet `0xE349DACE04863f62ADaE4e0d70C0993DF2844793` has 0 ETH.
 
+## Review of PRs #1 and #2 (on `a/buyer`)
+- Judged runners were simulations recording fake passes (fake tx hashes, own BudgetManager, simulated settlement, tautological reconcile); now they run the real buyer and record real results (all 9 pass, 2026-10-16).
+- Fixed: registry seed advertised a hand-written inference schema; reconcile compared all-time ledger with last 100 blocks; replay payments missing from the ledger; render buyer ran `npm run ping`; hygiene flagged public tx hashes.
+- Deduplicated: reconcile (3 copies into `packages/shared/src/reconcile.ts`), budget and price-check logic, schema-to-listing mapping (fixture now snapshots the registry).
+
 ## Blockers
 - Facilitator gas wallet unfunded.
 - No registry on any branch yet; buyer uses the fixture.
