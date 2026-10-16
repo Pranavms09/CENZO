@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Economy console</title>
+<link rel="stylesheet" href="/console/style.css">
+</head>
+<body>
+<header>
+  <h1>Agent Economy console</h1>
+  <span class="badge net">Base Sepolia testnet</span>
+  <span class="wallet">Buyer <code id="addr">…</code> <button id="copy" type="button">copy</button></span>
+  <span class="wallet">Balance <strong id="bal">…</strong> <span id="eth" class="muted"></span></span>
+</header>
+<div id="errors" role="alert"></div>
+
+<main>
+<section>
+  <h2>Run a task</h2>
+  <label for="task">Task</label>
+  <textarea id="task" rows="3">From pages 1 to 2 of books.toscrape.com, find the two cheapest 5-star books, give their prices in rupees, and summarise each description in Hindi.</textarea>
+  <div class="row">
+    <label>Budget (USDC) <input id="budget" value="0.05" inputmode="decimal" size="10"></label>
+    <label>max_concurrency <select id="conc"><option>1</option><option selected>3</option><option>5</option></select></label>
+    <button id="run" type="button">Run</button>
+    <span id="runid" class="muted"></span>
+  </div>
+  <details><summary>spec JSON override (optional, skips the LLM)</summary>
+    <textarea id="spec" rows="5" placeholder='{"pages":[1,2],"rating":5,"sort":"price_asc","limit":2,"currency":{"base":"GBP","quote":"INR"},"summarize":{"language":"hi","per":"book"}}'></textarea>
+  </details>
+  <div id="runview" hidden>
+    <p>Status: <span id="rstatus" class="badge"></span></p>
+    <div class="bar" id="bar"><div class="spent"></div><div class="reserved"></div></div>
+    <p id="barlabel" class="muted"></p>
+    <table><thead><tr><th>Service</th><th>Status</th><th>Units</th><th>Tx</th><th>Reason</th></tr></thead><tbody id="steps"></tbody></table>
+    <pre id="explain"></pre>
+    <p id="stop" class="stop"></p>
+  </div>
+</section>
+
+<section>
+  <h2>Ledger</h2>
+  <div id="summary" class="summary"></div>
+  <div class="scroll"><table><thead><tr><th>Time</th><th>Service</th><th>Listed</th><th>Asked</th><th>Paid</th><th>Tx</th><th>Status</th><th>Latency</th></tr></thead><tbody id="ledger"></tbody></table></div>
+</section>
+
+<section>
+  <h2>Reconcile</h2>
+  <div class="row"><span>Ledger <strong id="rl">–</strong></span><span>Chain <strong id="rc">–</strong></span><span>Difference <strong id="rd">–</strong></span><span id="rbadge" class="badge"></span>
+    <button id="recompute" type="button">Recompute</button><span id="rrange" class="muted"></span></div>
+  <ul id="unmatched"></ul>
+</section>
+
+<section>
+  <h2>Services</h2>
+  <div class="scroll"><table><thead><tr><th>Name</th><th>Category</th><th>Price</th><th>Success rate</th><th>Median latency</th><th>Endpoint</th></tr></thead><tbody id="services"></tbody></table></div>
+  <p id="ssource" class="muted"></p>
+</section>
+
+<section>
+  <h2>How to read this page</h2>
+  <dl>
+    <dt><span class="badge paid">paid</span></dt><dd>Money moved and the result passed the seller's published schema; the result was used.</dd>
+    <dt><span class="badge paid_output_rejected">paid_output_rejected</span></dt><dd>Money moved but the result broke the schema; it was thrown away and the seller was skipped for the rest of the run.</dd>
+    <dt><span class="badge refused">refused</span></dt><dd>The buyer said no before signing (price, wallet, network or budget did not fit). No money moved.</dd>
+    <dt><span class="badge failed_not_charged">failed_not_charged</span></dt><dd>The call failed and the chain confirms the payment was never used. No money moved.</dd>
+    <dt><span class="badge settlement_unknown">settlement_unknown</span></dt><dd>Waiting for the chain to say whether a signed payment was used; the money stays reserved meanwhile.</dd>
+    <dt>Listed price</dt><dd>What the registry says the service costs.</dd>
+    <dt>Asked price</dt><dd>What the seller's 402 actually asked; must not exceed the listed price.</dd>
+    <dt>Budget</dt><dd>The most the task may spend.</dd>
+    <dt>Reserved</dt><dd>Money set aside for calls in flight or not yet settled.</dd>
+    <dt>Spent</dt><dd>Money that has moved on chain.</dd>
+    <dt>Reconcile</dt><dd>Chain transfers out of the buyer wallet compared with the ledger; they must match to the unit.</dd>
+  </dl>
+  <p class="muted">Amounts are USDC with 6 decimals; hover for raw units (1 USDC = 1000000 units).</p>
+</section>
+</main>
+<script src="/console/app.js"></script>
+</body>
+</html>

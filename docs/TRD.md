@@ -76,6 +76,10 @@ Append-only migrations in `packages/shared/src/db.ts`, run by `migrate()` at sta
 | `GEMINI_MODEL` | inference | No |
 | `DATABASE_URL` | seller, later registry/buyer | Yes (deploy) |
 | `SELLER_URL` | buyer scripts, tests | No |
+| `FACILITATOR_URL` | sellers (default x402.org) | No |
+| `FACILITATOR_PRIVATE_KEY`, `FACILITATOR_PAYTO_ALLOWLIST` | apps/facilitator | key: Yes |
+| `REGISTRY_URL` or `REGISTRY_FIXTURE=1` | buyer | No |
+| `MAX_TASK_BUDGET_UNITS`, `MAX_CONCURRENT_RUNS`, `TASKS_PER_IP_PER_MIN`, `CORS_ORIGINS` | buyer API | No |
 | `VITE_API_BASE_URL` (planned) | dashboard | No; nothing `VITE_*` may be secret |
 
 `.env` is read from the current directory: run scripts from repo root. Template: `.env.example`.
@@ -83,7 +87,7 @@ Append-only migrations in `packages/shared/src/db.ts`, run by `migrate()` at sta
 ## 8. Planned components (requirements)
 
 - **Registry (Phase 2)**: HTTP JSON API; `GET /services?category=&maxPrice=`, `GET /services/:id`, `GET /ledger`; CORS for the Pages domain.
-- **Buyer (Phase 3)**: budget reservation in a DB transaction (or mutex) before each call, release on refusal or failure; `max_concurrency` ≥ 3; price check before signing; output schema check; ledger write per attempt; deterministic selection by reputation and price.
+- **Buyer (Phase 3)**: built; see [BUYER.md](BUYER.md).
 - **Reconcile (Phase 4)**: sum Transfer logs from buyer wallet since a start block; compare with sum of `amount_paid` in ledger rows with status `paid` or `paid_output_rejected`; exact bigint equality.
 - **Deploy (Phase 6)**: `render.yaml` Blueprint (registry, 3 sellers, buyer API, Postgres); sellers share one build, differ by env only.
 
@@ -94,6 +98,8 @@ Append-only migrations in `packages/shared/src/db.ts`, run by `migrate()` at sta
 | `npm run test:unit` | `serve()` failure modes | nothing external |
 | `npm run test:replay` | 1 signature: 2 sequential + 5 parallel sends give one 200, one Transfer; race variant too | running seller, funded buyer |
 | `npm run test:failure` | unfulfillable paid calls: error, zero Transfers, zero delta | running seller, funded buyer |
+| `npm -w @agent/buyer run test:unit` | budget, price check, 3c outcomes, failover | nothing external |
+| `npm -w @agent/buyer run test:live -- <mode>` | happy, budget, price, junk, standard (real USDC) | sellers, Postgres, fixture |
 | `npm run typecheck` | types | none |
 | `npm run scan` | no secrets in tree, history, logs, build | gitleaks |
 

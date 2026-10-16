@@ -17,8 +17,8 @@ A marketplace where AI agents pay other agents per request in testnet USDC, usin
 |---|---|---|
 | 0 | One real x402 payment end to end | Done |
 | 1 | Postgres, replay protection, no-charge-on-failure, 3 sellers | Done |
-| 2 | Registry API, `GET /ledger` | Next |
-| 3 | Buyer agent (budget, price check, output validation, reputation) | Planned |
+| 2 | Registry API, `GET /ledger` | In progress (teammate) |
+| 3 | Buyer agent (budget, price check, output validation, failover) | Done |
 | 4 | Adversarial sellers, judged-test runners, reconciliation | Planned |
 | 5 | React dashboard on Cloudflare Pages | Planned |
 | 6 | Render deploy, CORS | Planned |
@@ -102,11 +102,23 @@ Individual test runners:
 
 Every test writes its structured outcome to `docs/test-results/<test>.json`.
 
+### Buyer agent, dev console, own facilitator (branch `a/buyer`)
+
+```sh
+npm run dev:all                                  # 3 sellers + buyer API (:4030); needs Postgres
+open http://localhost:4030/console               # dev console: run a task, ledger, reconcile, services
+npm -w @agent/buyer run test:unit                # buyer engine, no network
+npm run facilitator                              # self-hosted facilitator on :4040 (needs ETH in its gas wallet)
+FACILITATOR_URL=http://localhost:4040 npm run dev:sellers
+```
+
+Details: [docs/BUYER.md](docs/BUYER.md), [docs/FACILITATOR.md](docs/FACILITATOR.md).
+
 ## Repository layout
 
 ```
 apps/seller       Express seller, one codebase, role from SELLER_ID
-apps/buyer        Phase 0 paying client (agent comes in Phase 3)
+apps/buyer        buyer agent + API (Phase 3), Phase 0 ping client
 apps/registry     Phase 2 (empty)
 apps/dashboard    Phase 5 (empty)
 packages/shared   chain constants, env guards, Postgres, JSON Schema

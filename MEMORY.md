@@ -11,12 +11,13 @@
 - Price form: raw AssetAmount `{amount:"1000", asset: USDC, extra:{name:"USDC",version:"2"}}`. `extra` (EIP-712 domain) is mandatory; the SDK does not fill it.
 - Replay: claim (sig hash + EIP-3009 nonce) inserted before x402 middleware; claim never released.
 - Sellers: one codebase, `apps/seller/src/services/*`; local ports data 4021, scraping 4022, inference 4023. Postgres on host port 5433.
-- Buyer (planned): LLM only for task parsing and explanation; spending logic deterministic.
+- Buyer (built, [docs/BUYER.md](docs/BUYER.md)): LLM only parses tasks; spending is deterministic. Budget reserve is synchronous. Intent row before paying; unclear outcomes resolved via USDC `authorizationState` and `AuthorizationUsed` (topic0 `0x98de5035...`).
 - Deploy (planned): Render Blueprint backend, Cloudflare Pages frontend (`VITE_API_BASE_URL` only). No AWS.
 
 ## Constraints and pitfalls
 - Run scripts from repo root: `dotenv/config` reads `.env` from cwd.
 - Secrets only in `.env` (600, gitignored). `npm run scan` before commits. Custom gitleaks rule `evm-private-key` matches named keys only (bare 64-hex = tx hashes).
-- Public facilitator settle failures return 402, no money moved; retry with fresh signature.
+- Public facilitator settle failures return 402 plus an unsuccessful PAYMENT-RESPONSE; buyer holds the reservation until `validBefore`+10s, then retries.
+- `ledger_entries`/`payment_intents` created by buyer (migrations 2, 3, IF NOT EXISTS); registry owned by Teammate B.
 - Never enumerate `process.env` for `*_ADDRESS` (picks up `DBUS_SESSION_BUS_ADDRESS`). Do not `pkill -f` a pattern in your own shell command.
 - Node 25 on dev box; switch to Node 22 LTS on odd errors.

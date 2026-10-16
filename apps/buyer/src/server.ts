@@ -1,0 +1,138 @@
+// Buyer API. POST /tasks spends testnet money, so it is capped (budget per task, concurrent runs, per-IP rate)
+// instead of protected by a browser token (no secret may live in the frontend).
+import "dotenv/config";
+import express from "express";
+import { randomUUID } from "node:crypto";
+import { privateKeyToAccount } from "viem/accounts";
+import { x402Client, x402HTTPClient } from "@x402/fetch";
+import { ExactEvmScheme } from "@x402/evm/exact/client";
+import { NETWORK, assertTestnetEnv, requireEnv, type Hex } from "@agent/shared";
+import { migrate } from "@agent/shared/db";
+import { Budget } from "./budget.js";
+import { realChain } from "./chain.js";
+import { runPipeline, type Run } from "./executor.js";
+import { registryFromEnv } from "./registry.js";
+import { parseTask, validateSpec } from "./spec.js";
+import { pgStore } from "./store.js";
+import { recoverIntents } from "./recover.js";
+import { devConsoleEnabled, mountDev } from "./dev.js";
+import type { PayDeps } from "./pay.js";
+
+assertTestnetEnv();
+
+const intEnv = (name: string, def: number) => {
+  const v = Number(process.env[name] ?? def);
+  if (!Number.isInteger(v) || v < 1) { console.error(`FATAL: ${name} must be a positive integer`); process.exit(1); }
+  return v;
+};
+const MAX_TASK_BUDGET = BigInt(intEnv("MAX_TASK_BUDGET_UNITS", 200_000));
+const MAX_RUNS = intEnv("MAX_CONCURRENT_RUNS", 3);
+const RATE_PER_MIN = intEnv("TASKS_PER_IP_PER_MIN", 5);
+const MAX_CONCURRENCY = 10;
+const PORT = Number(process.env.PORT ?? 4030);
+const CORS = (process.env.CORS_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+
+const account = privateKeyToAccount(requireEnv("BUYER_PRIVATE_KEY") as Hex);
+const client = new x402Client();
+client.register(NETWORK, new ExactEvmScheme(account));
+const deps: PayDeps = { http: new x402HTTPClient(client), payer: account.address, chain: realChain(), store: pgStore };
+const registry = registryFromEnv();
+const geminiKey = process.env.GEMINI_API_KEY;
+
+await migrate();
+void recoverIntents(deps).catch((e) => console.error(`intent recovery failed: ${(e as Error).message}`));
+
+const runs = new Map<string, Run>();
+let active = 0;
+const hits = new Map<string, number[]>();
+
+const app = express();
+app.set("trust proxy", 1); // Render sits behind one proxy; req.ip is the client
+app.use(express.json({ limit: "16kb" }));
+app.use((req, res, next) => {
+  const o = req.header("origin");
+  if (o && CORS.includes(o)) {
+    res.setHeader("Access-Control-Allow-Origin", o);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "content-type");
+  }
+  if (req.method === "OPTIONS") return res.status(204).end();
+  next();
+});
+
+app.get("/health", (_req, res) => res.json({ ok: true, buyer: account.address, network: NETWORK, active_runs: active }));
+if (devConsoleEnabled()) mountDev(app, account.address, registry);
+
+const view = (r: Run) => ({
+  run_id: r.run_id,
+  status: r.status,
+  budget_units: r.budget.budget.toString(),
+  reserved_units: r.budget.reserved.toString(),
+  spent_units: r.budget.spent.toString(),
+  steps: r.steps.map((s) => ({ service_name: s.service_name, status: s.status, units: s.units, tx_hash: s.tx_hash, reason: s.reason ?? null })),
+  explanation: r.explanation,
+  stop_reason: r.stop_reason,
+  result: r.result,
+});
+
+app.get("/tasks/:id", (req, res) => {
+  const r = runs.get(req.params.id);
+  if (!r) return res.status(404).json({ error: "not_found" });
+  res.json(view(r));
+});
+
+app.post("/tasks", async (req, res) => {
+  // Per-IP rate limit (sliding minute).
+  const ip = req.ip ?? "?";
+  const now = Date.now();
+  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 60_000);
+  if (recent.length >= RATE_PER_MIN) return res.status(429).json({ error: "rate_limited" });
+  recent.push(now);
+  hits.set(ip, recent);
+
+  const { task, budget_units, max_concurrency, spec } = req.body ?? {};
+  if (typeof budget_units !== "string" && typeof budget_units !== "number") return res.status(400).json({ error: "budget_units required (integer string)" });
+  if (!/^\d+$/.test(String(budget_units))) return res.status(400).json({ error: "budget_units must be a non-negative integer" });
+  const budget = BigInt(String(budget_units));
+  if (budget <= 0n || budget > MAX_TASK_BUDGET) return res.status(400).json({ error: `budget_units must be 1..${MAX_TASK_BUDGET}` });
+  const conc = max_concurrency ?? 3;
+  if (!Number.isInteger(conc) || conc < 1 || conc > MAX_CONCURRENCY) return res.status(400).json({ error: `max_concurrency must be 1..${MAX_CONCURRENCY}` });
+  if (spec === undefined && (typeof task !== "string" || !task.trim() || task.length > 2000)) return res.status(400).json({ error: "task (1..2000 chars) or spec required" });
+  if (active >= MAX_RUNS) return res.status(429).json({ error: "too_many_runs", detail: `at most ${MAX_RUNS} runs at once` });
+
+  // Spec: structured override, else LLM parse (parsing only; never spending decisions).
+  active++;
+  let parsed;
+  try {
+    if (spec !== undefined) parsed = validateSpec(spec);
+    else if (!geminiKey) parsed = { error: "no task parser configured; send a structured spec" };
+    else parsed = await parseTask(task, geminiKey);
+  } catch (e) {
+    parsed = { error: (e as Error).message };
+  }
+  if ("error" in parsed) {
+    active--;
+    return res.status(422).json({ error: "bad_task", detail: parsed.error });
+  }
+
+  const run: Run = {
+    run_id: randomUUID(), status: "running", budget: new Budget(budget), steps: [], explanation: null, stop_reason: null, result: null,
+    settled: Promise.resolve(),
+  };
+  runs.set(run.run_id, run);
+  console.log(`run ${run.run_id} start budget=${budget} concurrency=${conc}`);
+  run.settled = runPipeline(run, parsed.spec, conc, registry, deps)
+    .catch((e) => {
+      run.status = "failed";
+      run.stop_reason = `internal error: ${(e as Error).message}`;
+      console.error(`run ${run.run_id} failed: ${(e as Error).message}`);
+    })
+    .finally(() => {
+      active--;
+      console.log(`run ${run.run_id} ${run.status} spent=${run.budget.spent} reserved=${run.budget.reserved}`);
+    });
+  res.status(202).json({ run_id: run.run_id });
+});
+
+app.listen(PORT, () => console.log(`buyer API on :${PORT}${devConsoleEnabled() ? `, console http://localhost:${PORT}/console` : ""}, buyer ${account.address}, registry ${process.env.REGISTRY_FIXTURE === "1" ? "fixture" : process.env.REGISTRY_URL}`));

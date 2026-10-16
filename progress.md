@@ -3,31 +3,30 @@
 Updated 2026-10-16.
 
 ## Objective
-Phase 1 done. Waiting for go-ahead on Phase 2 (registry API, `GET /ledger`).
+Phase 3 (buyer agent, `apps/buyer`) built and tested. Phase 2 (registry) is with Teammate B. Do not start Phase 4/5 without go-ahead.
 
 ## Completed milestones
-- **Phase 0**: monorepo scaffold, gitleaks pre-commit hook, `npm run scan`, wallet generation, balance check, `/ping` seller, buyer client that checks the 402 before paying. First real payment: tx `0xa37c03…26df` (0.001 USDC buyer to seller-data).
-- **Phase 1**:
-  - Postgres `payment_claims`: UNIQUE `sig_hash` (sha256 of PAYMENT-SIGNATURE) and UNIQUE `auth_key` (network:payer:EIP-3009 nonce). Guard runs before x402; 409 on conflict; 503 if DB down.
-  - `serve()` runner: input schema 400, timeout 504, upstream 502, own-output schema 500. Only 2xx settles.
-  - Sellers (`SELLER_ID`): data `GET /rate` 2000 units (Frankfurter/ECB); scraping `GET /books` 5000 units (books.toscrape.com, robots.txt checked); inference `POST /summarize` 10000 units (Gemini 2.5 Flash, Hindi). All: free `/health`, `/schema`; paid `/ping` 1000.
-  - gitleaks default ruleset plus custom key rule; `scan-secrets.ts` exact-value scan.
-- **Docs**: all required docs and root `README.md` written; within limits.
+- **Phase 0**: scaffold, gitleaks hook, `npm run scan`, wallets, first real payment.
+- **Phase 1**: Postgres replay claims, `serve()` no-charge-on-failure, three sellers (data `/rate` 2000, scraping `/books` 5000, inference `/summarize` 10000 units).
+- **Phase 3**: buyer API (`POST /tasks`, `GET /tasks/:id`, `/health`), sync budget reservation + semaphore, price check, signed-intent rows before paying, 3c outcome handling with chain checks (`authorizationState`, `AuthorizationUsed`), late re-check, crash recovery, failover with strikes, ranking by price/reliability, LLM task parse with `spec` override, batched summaries, template explanation. Migrations 2 (`ledger_entries`) and 3 (`payment_intents`). Details: [docs/BUYER.md](docs/BUYER.md).
 
-## Verified (real Base Sepolia)
-- `test:replay` passes on /ping, /rate, /books, /summarize: one 200 per signature, one Transfer, exact deltas.
-- `test:failure` passes: bad input, unsupported pair, same currency, page 999, 3 texts, LLM upstream error. Zero Transfers, zero delta.
-- `test:unit` passes. `npm run scan` clean.
+## Verified
+- Buyer unit tests: 39 checks pass (budget 100-way parallel, semaphore 1/3/5, 9 price-check refusals, junk, 3c used/unused/late-used/ambiguous, retry, failover). Store test passes on Postgres.
+- Live Base Sepolia: happy path `done`, 4 paid txs, ledger 22000 = chain 22000; budget 12000 at concurrency 1 and 5: spent 12000, `stopped_budget`, shortfall 10000; price check (overpriced, other payTo): refused, balance unchanged; junk: `paid_output_rejected` then re-bought, ledger 6000 = chain 6000.
+- API: caps, CORS allow-list, rate limit, LLM parse ignored injected payment instruction.
+- Earlier: seller replay/failure tests, `npm run scan` clean.
 
-## Not built
-Registry, ledger, buyer agent, reputation, adversarial seller, reconcile script, dashboard, deploy.
+## Phase 3.5 (branch `a/buyer`)
+- Done: reconcile breakdown, branch, contract alignment (`endpoint_url`, `success_rate`), unusable-output rejection, dev console, `apps/facilitator` (offline tests pass), `docs/API_CONTRACT.md`.
+- Pending: facilitator live tests (load 20+5, replay, failure, happy, budget, junk via `FACILITATOR_URL=http://localhost:4040`). Gas wallet `0xE349DACE04863f62ADaE4e0d70C0993DF2844793` has 0 ETH.
 
 ## Blockers
-- `docs/BRIEF.md` missing: prices and schemas not checked against the brief.
-- Public facilitator intermittently fails settle ("replacement transaction underpriced"): 402, no charge.
+- Facilitator gas wallet unfunded.
+- No registry on any branch yet; buyer uses the fixture.
+- `docs/BRIEF.md` missing.
+- Public facilitator intermittently fails settle; buyer waits ~70 s, then retries.
 
 ## Next
-1. Add `docs/BRIEF.md`; reconcile PRD.
-2. Phase 2: registry + ledger migrations, registry API with search, `GET /ledger`.
-3. Phase 3: buyer agent with budget reservation and price check.
-4. Phase 4: adversarial seller, 9 test runners, reconcile script.
+1. Fund the gas wallet; run the facilitator live suite.
+2. Hand `docs/API_CONTRACT.md` to Teammate B; switch buyer to `REGISTRY_URL` when the registry lands.
+3. Phase 4 is owned by Teammates B and D.

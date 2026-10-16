@@ -13,6 +13,7 @@ Postgres 16. Single database shared by all services. Code: `packages/shared/src/
 - `MIGRATIONS: string[]` in `db.ts`. Index + 1 = version.
 - `migrate()` runs at service start: takes `pg_advisory_lock(402402)` so concurrent services do not race, creates `schema_migrations` if needed, applies each missing migration in its own transaction, records the version, unlocks.
 - **Append only.** Never edit or reorder an applied migration; add a new string at the end. A failed migration rolls back and the process exits.
+- **Taken versions:** 1 `payment_claims`, 2 `ledger_entries`, 3 `payment_intents` (already on `main`). Teammate B (registry) must not recreate these tables and must use versions 4 and up.
 
 ## 3. Tables (built)
 
@@ -45,11 +46,11 @@ VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING RETURNING id
 
 One returned row = claim won. Zero = replay (either unique key hit). Two keys because the same signed authorisation could be re-encoded into a different header; the nonce key catches that. Rows are never updated or deleted: a claim stays consumed even when the handler fails or settle fails.
 
-## 4. Planned tables (Phases 2 to 3, not created)
+## 4. Registry and buyer tables
 
 Draft only; finalise when implementing. Money columns are `NUMERIC(78,0)` or TEXT integer base units, never float.
 
-### services (registry)
+### services (registry, owned by Teammate B, draft)
 
 | Column | Type | Notes |
 |---|---|---|
@@ -63,24 +64,19 @@ Draft only; finalise when implementing. Money columns are `NUMERIC(78,0)` or TEX
 | network, asset, pay_to | TEXT | must match seller `/schema` |
 | input_schema, output_schema | JSONB | |
 
-### ledger
+### ledger_entries (migration 2, built)
 
-| Column | Type | Notes |
-|---|---|---|
-| id | BIGSERIAL PK | |
-| created_at | TIMESTAMPTZ | |
-| task_id | TEXT | groups calls of one buyer task |
-| buyer, seller_id, service_id | TEXT | |
-| listed_units | NUMERIC(78,0) | from registry at call time |
-| paid_units | NUMERIC(78,0) | 0 unless charged |
-| tx_hash | TEXT | NULL unless charged |
-| status | TEXT | CHECK in (`paid`,`paid_output_rejected`,`refused`,`failed_not_charged`) |
-| reason | TEXT | refusal/failure detail, no secrets |
-| latency_ms | INT | |
+Shared with the registry; one row per buyer attempt. `id UUID` (gen_random_uuid), `created_at`, `buyer`, `service_id`, `service_name`, `listed_price`, `asked_price` (NULL if no valid 402), `amount_paid` (TEXT units, default '0'), `tx_hash`, `status` CHECK (`paid`,`paid_output_rejected`,`refused`,`failed_not_charged`), `latency_ms`, `reason`. Rows are updated only by a late re-check or crash recovery.
 
-### budget_reservations
+### payment_intents (migration 3, built, buyer only)
 
-`task_id`, `units`, `state` (`reserved`/`spent`/`released`). Reserve inside a transaction that checks `budget − sum(reserved+spent) ≥ price`, so parallel calls cannot overspend.
+Written before every paid request. `run_id`, `service_id`, `service_name`, `listed_price`, `payer`, `pay_to`, `nonce` UNIQUE, `value`, `valid_before` (unix s), `state` (`pending`,`paid`,`not_charged`), `tx_hash`, `ledger_id`. `pending` rows are resolved on buyer start.
+
+Both use `CREATE TABLE IF NOT EXISTS` so a twin migration from the registry branch is harmless; merge order still needs checking.
+
+### Budget
+
+In memory per run (`apps/buyer/src/budget.ts`), not a table: one buyer process owns each run.
 
 ### Reputation
 
@@ -88,4 +84,4 @@ Derived view over `ledger`: success rate, median latency, average price per sell
 
 ## 5. Reconciliation invariant
 
-`sum(paid_units) WHERE status IN ('paid','paid_output_rejected')` for a buyer = sum of USDC `Transfer(from=buyer)` values since the start block. Checked by the planned reconcile script.
+`sum(amount_paid)` over `ledger_entries` for a buyer = sum of USDC `Transfer(from=buyer)` values since the start block. Checked by the planned reconcile script.

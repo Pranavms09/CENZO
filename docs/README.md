@@ -13,9 +13,13 @@ Docs for the pay-per-call agent marketplace (x402 v2, Base Sepolia). Project ove
 
 | Doc | Read when |
 |---|---|
+| [API_CONTRACT.md](API_CONTRACT.md) | Listing, ledger entry, registry and buyer APIs |
 | [PRD.md](PRD.md) | Changing scope, prices, services, or anything a judged test covers |
 | [TRD.md](TRD.md) | Touching stack, x402 behaviour, env vars, ports, tests |
 | [DESIGN.md](DESIGN.md) | Adding a service, changing error codes, buyer modules |
+| [BUYER.md](BUYER.md) | Buyer API, money rules, outcomes, tests |
+| [STANDARD-CLIENT.md](STANDARD-CLIENT.md) | Paying the official x402 example seller |
+| [FACILITATOR.md](FACILITATOR.md) | Self-hosted facilitator, switching sellers to it |
 | [DB-SCHEMA.md](DB-SCHEMA.md) | Adding a migration or table |
 | [SECURITY.md](SECURITY.md) | Keys, scanning, replay, settlement order, deploy |
 | [UI-UX.md](UI-UX.md) | Building the dashboard |
@@ -28,7 +32,7 @@ Docs for the pay-per-call agent marketplace (x402 v2, Base Sepolia). Project ove
 
 ## Missing
 
-`docs/BRIEF.md` (hackathon brief, source of truth for scoring) is not in the repo yet.
+`docs/BRIEF.md` (scoring source of truth) is not in the repo yet.
 
 ## Rules
 
