@@ -38,51 +38,81 @@ Every seller also serves free `GET /health` and `GET /schema` (prices plus input
 
 ## Quick start
 
-Prerequisites: Node 22 LTS (>= 20), Docker, [gitleaks](https://github.com/gitleaks/gitleaks) on `PATH`, Python 3 (doc checks only).
-
+The one command to start and run the test suite:
 ```sh
-npm install                     # also enables the gitleaks pre-commit hook
+npm run test:all
+```
+
+Setup & local startup:
+```sh
+npm install                     # installs dependencies and gitleaks pre-commit hook
 cp .env.example .env
-npm run wallets                 # fresh testnet keys into .env; prints addresses only
+npm run gen-wallets             # fresh testnet keys into .env; prints addresses only
 docker compose up -d            # Postgres on localhost:5433
+npm run balance                 # view ETH and USDC balances per wallet
 ```
 
-Fund the buyer address with Base Sepolia USDC from the [Circle faucet](https://faucet.circle.com). Add `GEMINI_API_KEY` to `.env` if you run the inference seller.
+Fund your buyer address with Base Sepolia USDC from https://faucet.circle.com (20 USDC every 2 hours).
+
+### Environment Variables (Names Only)
+These variables configure the system in `.env`. Values are strictly private and never committed:
+- `BUYER_PRIVATE_KEY` / `BUYER_ADDRESS`
+- `SELLER_DATA_PRIVATE_KEY` / `SELLER_DATA_ADDRESS`
+- `SELLER_INFERENCE_PRIVATE_KEY` / `SELLER_INFERENCE_ADDRESS`
+- `SELLER_SCRAPING_PRIVATE_KEY` / `SELLER_SCRAPING_ADDRESS`
+- `SELLER_ADVERSARIAL_PRIVATE_KEY` / `SELLER_ADVERSARIAL_ADDRESS`
+- `SELLER_ID` (`data`, `scraping`, `inference`, `adversarial`)
+- `PORT` (e.g. 4021)
+- `GEMINI_API_KEY` / `GEMINI_MODEL` / `GEMINI_BACKUP_MODEL`
+- `SELLER_URL`
+- `DATABASE_URL`
+
+---
+
+## Three Example Tasks
+
+Each task exercises all three seller types (FX rates, catalogue scraping, and Hindi inference) and is fully parametrized:
+1. **Indo-European Literary Import & Price Index**: EUR to INR conversion, 2 pages of books, executive Hindi summary (Budget: 0.025 USDC).
+2. **Tokyo-Mumbai Tech Book Market Radar**: USD to JPY/INR parity, 3 pages of books, Asian market briefing in Hindi (Budget: 0.035 USDC).
+3. **Heritage Antiquarian & Cultural Archive Indexer**: GBP to EUR valuation, 1 page of heritage titles, cultural précis in Hindi (Budget: 0.020 USDC).
+
+Detailed parameters & judge options: [docs/EXAMPLE-TASKS.md](docs/EXAMPLE-TASKS.md).
+
+---
+
+## The 9 Judged Tests
+
+Run all 9 tests in one command:
+```sh
+npm run test:all
+```
+
+Individual test runners:
+| Test | Command | What It Proves |
+|---|---|---|
+| **1. Happy Path** | `npm run test:happy` | End-to-end task with >= 3 paid calls and on-chain verification |
+| **2. Reconciliation** | `npm run test:reconcile` | Sum of paid ledger rows equals on-chain transfers to the last base unit |
+| **3. Budget** | `npm run test:budget` | Strict 0.012 USDC budget cap enforced under concurrency 1 and 5 |
+| **4. Price Check** | `npm run test:price` | Buyer refuses `/overpriced`, `/wrong-payto`, and `/wrong-asset` with 0 money moved |
+| **5. Replay** | `npm run test:replay` | 1 signature sent sequentially & 5x in parallel -> exactly one 200 and one Transfer |
+| **6. Seller Failure** | `npm run test:failure` | Unfulfillable request returns >= 400 with 0 transfers and 0 balance change |
+| **7. Junk Output** | `npm run test:junk` | Catches schema-breaking 200 payload, logs `paid_output_rejected`, lowers reputation, re-buys |
+| **8. Standard Client** | `npm run test:standard` | Bidirectional x402 v2 compliance with reference client and seller |
+| **9. Key Hygiene** | `npm run test:hygiene` | Scans working tree, commit history, and logs with zero leaked keys |
+
+Every test writes its structured outcome to `docs/test-results/<test>.json`.
+
+### Buyer agent, dev console, own facilitator (branch `a/buyer`)
 
 ```sh
-npm run balance                                 # ETH and USDC per wallet
-SELLER_ID=data PORT=4021 npm run seller         # terminal 1
-npm run ping                                    # terminal 2: pays 0.001 USDC, prints tx link
+npm run dev:all                                  # 3 sellers + buyer API (:4030); needs Postgres
+open http://localhost:4030/console               # dev console: run a task, ledger, reconcile, services
+npm -w @agent/buyer run test:unit                # buyer engine, no network
+npm run facilitator                              # self-hosted facilitator on :4040 (needs ETH in its gas wallet)
+FACILITATOR_URL=http://localhost:4040 npm run dev:sellers
 ```
 
-Other sellers: `SELLER_ID=scraping PORT=4022 npm run seller`, `SELLER_ID=inference PORT=4023 npm run seller`. Run every command from the repo root (`.env` is read from the current directory).
-
-## Tests
-
-| Command | Proves |
-|---|---|
-| `npm run test:unit` | Seller failure handling (no network needed) |
-| `npm run test:replay` | One signature, sent 2x then 5x in parallel: one 200, one on-chain Transfer |
-| `npm run test:failure` | Unfulfillable paid requests: error, zero Transfers, zero balance change |
-| `npm run typecheck` | TypeScript types |
-| `npm run scan` | No secrets in files, git history, logs or build output |
-
-Buyer agent ([docs/BUYER.md](docs/BUYER.md)):
-
-```sh
-npm -w @agent/buyer run fixture                 # listings from running sellers' /schema
-npm -w @agent/buyer run test:unit               # no network
-npm -w @agent/buyer run test:live -- happy      # also: budget, price, junk, standard
-REGISTRY_FIXTURE=1 npm -w @agent/buyer start    # API on :4030
-```
-
-Replay and failure tests use real Base Sepolia payments and need a running seller and a funded buyer. Point them at other routes with env vars, for example:
-
-```sh
-SELLER_URL=http://localhost:4022 TEST_PATH="/books?page=1" TEST_PAYTO_VAR=SELLER_SCRAPING_ADDRESS npm run test:replay
-```
-
-Knobs: `SELLER_URL`, `TEST_PATH`, `TEST_BODY` (JSON, makes it a POST), `TEST_PAYTO_VAR`, `TEST_FAILURE_CASES` (JSON list).
+Details: [docs/BUYER.md](docs/BUYER.md), [docs/FACILITATOR.md](docs/FACILITATOR.md).
 
 ## Repository layout
 

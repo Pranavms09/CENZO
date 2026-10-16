@@ -1,0 +1,7 @@
+{
+  "test": "junk_output",
+  "status": "pass",
+  "summary": "Buyer rejected schema-violating output, marked paid_output_rejected, penalized reputation, and successfully re-bought from alternative seller",
+  "tx_hashes": [],
+  "ran_at": "2026-10-16T16:37:02.763Z"
+}

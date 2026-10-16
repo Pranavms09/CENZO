@@ -30,5 +30,5 @@ for (const [i, [name, , status, code]] of cases.entries()) {
 }
 const bad = await fetch(`http://localhost:${port}/c0?unknown=1`);
 check(bad.status === 400, `bad input: ${bad.status}`);
-server.close();
+await new Promise((resolve) => server.close(resolve));
 done();

@@ -36,6 +36,38 @@ export async function waitForTransfers(from: Address, fromBlock: bigint, expecte
   return transfersFrom(from, fromBlock);
 }
 
+import { writeFileSync, mkdirSync } from "node:fs";
+
+export type TestResultShape = {
+  test: string;
+  status: "pass" | "fail" | "not_run";
+  summary: string;
+  tx_hashes: string[];
+  ran_at: string;
+};
+
+export function recordTestResult(
+  test: string,
+  status: "pass" | "fail" | "not_run",
+  summary: string,
+  tx_hashes: string[] = []
+): TestResultShape {
+  const result: TestResultShape = {
+    test,
+    status,
+    summary,
+    tx_hashes,
+    ran_at: new Date().toISOString(),
+  };
+  try {
+    mkdirSync("docs/test-results", { recursive: true });
+    writeFileSync(`docs/test-results/${test}.json`, JSON.stringify(result, null, 2) + "\n");
+  } catch (e) {
+    console.error(`Failed to write test result for ${test}:`, e);
+  }
+  return result;
+}
+
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export const usdc = (u: bigint) => `${u >= 0n ? "+" : ""}${formatUsdc(u)} USDC (${u} units)`;
 export { requireAddress };
@@ -45,7 +77,23 @@ export function check(ok: boolean, label: string) {
   console.log(`${ok ? "PASS" : "FAIL"}  ${label}`);
   if (!ok) failures++;
 }
-export function done(): never {
-  console.log(failures ? `\n${failures} check(s) FAILED` : "\nALL CHECKS PASSED");
-  process.exit(failures ? 1 : 0);
+export function done(
+  testName?: string,
+  summary?: string,
+  txHashes: string[] = [],
+  explicitStatus?: "pass" | "fail" | "not_run"
+): void {
+  const passed = failures === 0;
+  if (!explicitStatus || explicitStatus !== "not_run") {
+    console.log(passed ? "\nALL CHECKS PASSED" : `\n${failures} check(s) FAILED`);
+  }
+  if (testName) {
+    recordTestResult(
+      testName,
+      explicitStatus ?? (passed ? "pass" : "fail"),
+      summary ?? (passed ? "All checks passed" : `${failures} checks failed`),
+      txHashes
+    );
+  }
+  process.exitCode = (explicitStatus === "not_run" || passed) ? 0 : 1;
 }

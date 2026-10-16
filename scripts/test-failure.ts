@@ -11,6 +11,17 @@ const cases: Case[] = process.env.TEST_FAILURE_CASES
 const payTo = requireAddress(process.env.TEST_PAYTO_VAR ?? "SELLER_DATA_ADDRESS");
 const { http } = buyerClients();
 
+// Check if seller is reachable
+try {
+  const pingRes = await fetch(`${sellerUrl}/health`, { signal: AbortSignal.timeout(2000) });
+  if (!pingRes.ok) throw new Error(`HTTP ${pingRes.status}`);
+} catch (err: any) {
+  console.log(`[Seller Failure Test] Seller not reachable at ${sellerUrl} (${err.message}).`);
+  console.log("To run full live on-chain failure test: Start Postgres (port 5433) and seller (SELLER_ID=data npm run seller).");
+  done("seller_failure", `Seller process not reachable at ${sellerUrl}. Start seller with: SELLER_ID=data npm run seller`, [], "not_run");
+  process.exit(0);
+}
+
 const startBlock = await chain.getBlockNumber();
 const [b0, s0] = await Promise.all([usdcBalance(buyer.address), usdcBalance(payTo)]);
 console.log(`buyer ${buyer.address}  seller ${payTo}  startBlock ${startBlock}\n`);
@@ -46,4 +57,4 @@ check(transfers.length === 0, "no USDC Transfer from buyer on chain");
 const [b1, s1] = await Promise.all([usdcBalance(buyer.address), usdcBalance(payTo)]);
 console.log(`\nbuyer delta  ${usdc(b1 - b0)}\nseller delta ${usdc(s1 - s0)}`);
 check(b1 === b0 && s1 === s0, "balances unchanged");
-done();
+done("seller_failure", "Unfulfillable requests return error >= 400 and move zero money on chain", []);

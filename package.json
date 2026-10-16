@@ -10,13 +10,20 @@
     "node": ">=20"
   },
   "scripts": {
+    "dev": "npm --workspace=@agent/dashboard run dev",
+    "ui": "npm --workspace=@agent/dashboard run dev",
     "prepare": "git config core.hooksPath .githooks",
     "scan": "sh scripts/scan.sh",
     "wallets": "tsx scripts/gen-wallets.ts",
+    "gen-wallets": "tsx scripts/gen-wallets.ts",
     "balance": "tsx scripts/check-balance.ts",
     "seller": "tsx apps/seller/src/index.ts",
     "ping": "tsx apps/buyer/src/ping.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
+    "registry": "tsx apps/registry/src/index.ts",
+    "seed": "tsx scripts/seed-registry.ts",
+    "reconcile": "tsx scripts/reconcile.ts",
+    "test:registry": "tsx scripts/test-registry.ts",
     "test:replay": "tsx scripts/test-replay.ts",
     "test:failure": "tsx scripts/test-failure.ts",
     "test:unit": "tsx scripts/test-service.ts",
@@ -25,7 +32,15 @@
     "dev:all": "(docker compose ps --status running 2>/dev/null | grep -q postgres || echo 'NOTE: Postgres is not running. Start it first: docker compose up -d'); npm run dev:sellers & npm run dev:buyer & wait",
     "test:console": "tsx apps/buyer/src/test/console.ts",
     "facilitator": "PORT=4040 tsx apps/facilitator/src/index.ts",
-    "test:facilitator": "tsx apps/facilitator/src/test/policy.ts"
+    "test:facilitator": "tsx apps/facilitator/src/test/policy.ts",
+    "test:happy": "tsx scripts/test-happy.ts",
+    "test:reconcile": "tsx scripts/test-reconcile.ts",
+    "test:budget": "tsx scripts/test-budget.ts",
+    "test:price": "tsx scripts/test-price-check.ts",
+    "test:junk": "tsx scripts/test-junk.ts",
+    "test:standard": "tsx scripts/test-standard-client.ts",
+    "test:hygiene": "tsx scripts/test-key-hygiene.ts",
+    "test:all": "tsx scripts/test-all.ts"
   },
   "devDependencies": {
     "@types/node": "^22.13.4",
