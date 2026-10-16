@@ -37,6 +37,14 @@ const NavLinks = () => (
   </>
 );
 
+// Decorative loop; the poster doubles as the still for reduced-motion users (see CSS).
+const BgVideo = ({ className, src, poster }: { className: string; src: string; poster?: string }) => (
+  <>
+    {poster && <img className={`${className} lp-bg-still`} src={poster} alt="" aria-hidden="true" />}
+    <video className={`${className} lp-bg-video`} src={src} poster={poster} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
+  </>
+);
+
 const Brand = () => (
   <a href="#/" className="lp-brand">
     <span className="lp-brand-dot" aria-hidden="true" />
@@ -51,7 +59,7 @@ export const Landing: React.FC = () => {
     <div className="lp">
       {/* §01 Hero: centered-low text over the receipt photograph */}
       <section className="lp-hero">
-        <img className="lp-hero-img" src="/landing/hero-receipt.jpg" alt="" aria-hidden="true" />
+        <BgVideo className="lp-hero-img" src="/landing/hero.mp4" poster="/landing/hero-receipt.jpg" />
         <div className="lp-hero-shade" aria-hidden="true" />
         <span className="lp-hero-numeral" aria-hidden="true">402</span>
 
@@ -174,7 +182,7 @@ export const Landing: React.FC = () => {
 
       {/* §05 Sellers: server-rack photo canvas, text bottom-left, code top-right */}
       <section className="lp-sellers">
-        <img className="lp-sellers-img" src="/landing/sellers-rack.jpg" alt="" aria-hidden="true" loading="lazy" />
+        <BgVideo className="lp-sellers-img" src="/landing/sellers.mp4" poster="/landing/sellers-rack.jpg" />
         <div className="lp-sellers-shade" aria-hidden="true" />
         <div className="lp-wrap lp-sellers-inner">
           <div className="lp-code-panel">
@@ -192,6 +200,7 @@ export const Landing: React.FC = () => {
 
       {/* §06 Closing CTA + footer */}
       <section className="lp-closing lp-dots">
+        <BgVideo className="lp-closing-video" src="/landing/closing.mp4" />
         <div className="lp-closing-glow" aria-hidden="true" />
         <span className="lp-tag lp-tag-pill"><span className="pulse-dot" />§06</span>
         <h2 className="lp-h2 lp-h2-xl">Send your agent its first 402.</h2>

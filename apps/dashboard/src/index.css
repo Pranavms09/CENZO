@@ -1122,6 +1122,25 @@ a.btn-primary {
 
 .lp-hero-img { opacity: 0.55; }
 
+.lp-bg-still { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-bg-video { display: none; }
+  .lp-bg-still { display: block; }
+}
+
+.lp-closing { isolation: isolate; overflow: hidden; }
+
+.lp-closing-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+  opacity: 0.6;
+}
+
 .lp-hero-shade {
   position: absolute;
   inset: 0;
@@ -1540,6 +1559,7 @@ a.btn-primary {
 
 .lp-closing-glow {
   position: absolute;
+  z-index: -1;
   left: 50%;
   top: 55%;
   width: 720px;
