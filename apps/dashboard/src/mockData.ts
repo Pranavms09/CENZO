@@ -129,7 +129,7 @@ export const INITIAL_LEDGER: LedgerRow[] = [
     service_id: 'summarize-hi',
     listed_units: '10000',
     paid_units: '10000',
-    tx_hash: '0x7b58c73c4d4715e24a4918d227b613c7eb1b12b23821034c4b693539a2f1de9a',
+    tx_hash: null, // sample row: no real on-chain tx
     status: 'paid',
     latency_ms: 842,
   },
@@ -142,7 +142,7 @@ export const INITIAL_LEDGER: LedgerRow[] = [
     service_id: 'books-page',
     listed_units: '5000',
     paid_units: '5000',
-    tx_hash: '0x2bf740391cb456de90fa3845b5969502011ea34cfb61e27a6c9cf8590c74128f',
+    tx_hash: null, // sample row: no real on-chain tx
     status: 'paid',
     latency_ms: 412,
   },
@@ -155,7 +155,7 @@ export const INITIAL_LEDGER: LedgerRow[] = [
     service_id: 'fx-rate',
     listed_units: '2000',
     paid_units: '2000',
-    tx_hash: '0xa37c036329ef2a2c5a17688c2b74075b31bf56df602bb69d76c3534b82d926df',
+    tx_hash: null, // sample row: no real on-chain tx
     status: 'paid',
     latency_ms: 185,
   },
@@ -168,7 +168,7 @@ export const INITIAL_LEDGER: LedgerRow[] = [
     service_id: 'summarize-hi',
     listed_units: '10000',
     paid_units: '10000',
-    tx_hash: '0x539c0499e19d7bba41a29f8c6a014e30ef480ac9d56285a812e95a32c3f915bd',
+    tx_hash: null, // sample row: no real on-chain tx
     status: 'paid_output_rejected',
     reason: 'Output failed schema validation: returned Latin ascii instead of Devanagari Hindi text',
     latency_ms: 310,
@@ -210,7 +210,7 @@ export const INITIAL_LEDGER: LedgerRow[] = [
     service_id: 'ping-data',
     listed_units: '1000',
     paid_units: '1000',
-    tx_hash: '0x98d402fa674b88019a4bc1023d881ef5c345a90183e9b10c55cf319a2871bc44',
+    tx_hash: null, // sample row: no real on-chain tx
     status: 'paid',
     latency_ms: 92,
   }

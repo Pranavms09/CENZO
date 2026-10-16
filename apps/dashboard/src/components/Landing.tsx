@@ -33,7 +33,7 @@ const NavLinks = () => (
   <>
     <a href="#/dashboard/registry">Registry</a>
     <a href="#/dashboard/ledger">Ledger</a>
-    <a href="#/dashboard/tester">Testbench</a>
+    <a href="#/dashboard/tester">Simulator</a>
   </>
 );
 
@@ -78,7 +78,7 @@ export const Landing: React.FC = () => {
           <p className="lp-hero-sub">Price checked, signed, settled only on 2xx.</p>
           <div className="lp-cta-row">
             <a href="#/dashboard" className="lp-btn-pill">Open dashboard</a>
-            <a href="#/dashboard/tester" className="lp-link">Run the 402 testbench <ArrowRight size={16} /></a>
+            <a href="#/dashboard/tester" className="lp-link">Try the 402 simulator <ArrowRight size={16} /></a>
           </div>
         </div>
 

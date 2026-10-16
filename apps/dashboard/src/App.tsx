@@ -23,7 +23,7 @@ const PAGE_COPY: Record<Tab, { title: string; subtitle: string }> = {
   registry: { title: 'Service Registry', subtitle: 'Paid endpoints agents can discover. Price, asset and payTo are verified before every payment.' },
   reputation: { title: 'Seller Reputation', subtitle: 'Computed from the ledger. Buyers route around sellers who fail, overcharge or return junk.' },
   tasks: { title: 'Task Inspector', subtitle: 'What the buyer agent was asked, what it spent, and why.' },
-  tester: { title: '402 Testbench', subtitle: 'Fire a real paid call against any registered service and watch the handshake.' },
+  tester: { title: '402 Simulator', subtitle: 'Step through the x402 handshake. Simulation only: no payment, nothing on-chain.' },
 };
 
 export const App: React.FC = () => {
@@ -102,7 +102,7 @@ export const App: React.FC = () => {
     { id: 'registry', label: 'Service Registry', icon: Database, count: services.length },
     { id: 'reputation', label: 'Reputation', icon: Shield, count: reputations.length },
     { id: 'tasks', label: 'Task Inspector', icon: Bot, count: tasks.length },
-    { id: 'tester', label: '402 Testbench', icon: Play },
+    { id: 'tester', label: '402 Simulator', icon: Play },
   ];
 
   return (
