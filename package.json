@@ -11,7 +11,7 @@
   },
   "scripts": {
     "prepare": "git config core.hooksPath .githooks",
-    "scan": "gitleaks dir . --redact && gitleaks git . --redact",
+    "scan": "sh scripts/scan.sh",
     "wallets": "tsx scripts/gen-wallets.ts",
     "balance": "tsx scripts/check-balance.ts",
     "seller": "npm run start -w apps/seller",
