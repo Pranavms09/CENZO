@@ -13,6 +13,7 @@ Docs for the pay-per-call agent marketplace (x402 v2, Base Sepolia). Project ove
 
 | Doc | Read when |
 |---|---|
+| [API_CONTRACT.md](API_CONTRACT.md) | Listing, ledger entry, registry and buyer APIs |
 | [PRD.md](PRD.md) | Changing scope, prices, services, or anything a judged test covers |
 | [TRD.md](TRD.md) | Touching stack, x402 behaviour, env vars, ports, tests |
 | [DESIGN.md](DESIGN.md) | Adding a service, changing error codes, buyer modules |
@@ -26,7 +27,7 @@ Docs for the pay-per-call agent marketplace (x402 v2, Base Sepolia). Project ove
 
 ## Missing
 
-`docs/BRIEF.md` (scoring source of truth) and `docs/API_CONTRACT.md` (registry contract) are not in the repo yet.
+`docs/BRIEF.md` (scoring source of truth) is not in the repo yet.
 
 ## Rules
 
