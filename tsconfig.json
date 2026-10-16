@@ -9,5 +9,6 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["packages/*/src", "apps/*/src", "scripts/*.ts"]
+  "include": ["packages/*/src", "apps/*/src", "scripts/*.ts"],
+  "exclude": ["apps/dashboard", "node_modules"]
 }

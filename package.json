@@ -10,6 +10,8 @@
     "node": ">=20"
   },
   "scripts": {
+    "dev": "npm --workspace=@agent/dashboard run dev",
+    "ui": "npm --workspace=@agent/dashboard run dev",
     "prepare": "git config core.hooksPath .githooks",
     "scan": "sh scripts/scan.sh",
     "wallets": "tsx scripts/gen-wallets.ts",
@@ -17,6 +19,10 @@
     "seller": "tsx apps/seller/src/index.ts",
     "ping": "tsx apps/buyer/src/ping.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
+    "registry": "tsx apps/registry/src/index.ts",
+    "seed": "tsx scripts/seed-registry.ts",
+    "reconcile": "tsx scripts/reconcile.ts",
+    "test:registry": "tsx scripts/test-registry.ts",
     "test:replay": "tsx scripts/test-replay.ts",
     "test:failure": "tsx scripts/test-failure.ts",
     "test:unit": "tsx scripts/test-service.ts"

@@ -15,6 +15,7 @@ export function db(): pg.Pool {
 
 // Append only. Never edit an applied migration; add a new one.
 const MIGRATIONS: string[] = [
+  // 1. payment_claims (Phase 0)
   `CREATE TABLE payment_claims (
      id         BIGSERIAL PRIMARY KEY,
      sig_hash   TEXT NOT NULL UNIQUE,          -- sha256 of the raw PAYMENT-SIGNATURE header
@@ -23,7 +24,7 @@ const MIGRATIONS: string[] = [
      route      TEXT NOT NULL,
      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
    )`,
-  // Shared with the registry (docs/API_CONTRACT.md, section 6 of the Phase 3 brief). IF NOT EXISTS so a twin migration from the registry branch is harmless.
+  // 2. Shared with the registry (docs/API_CONTRACT.md, section 6 of the Phase 3 brief). IF NOT EXISTS so a twin migration from the registry branch is harmless.
   `CREATE TABLE IF NOT EXISTS ledger_entries (
      id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
      created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -38,7 +39,7 @@ const MIGRATIONS: string[] = [
      latency_ms   INTEGER,
      reason       TEXT
    )`,
-  // Buyer only: every signed authorisation, written BEFORE the paid request so a crash cannot lose a payment.
+  // 3. Buyer only: every signed authorisation, written BEFORE the paid request so a crash cannot lose a payment.
   `CREATE TABLE IF NOT EXISTS payment_intents (
      id           BIGSERIAL PRIMARY KEY,
      created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -55,6 +56,26 @@ const MIGRATIONS: string[] = [
      tx_hash      TEXT,
      ledger_id    UUID
    )`,
+  // 4. Registry: services catalog, indexes on ledger_entries, and explorer_url support
+  `CREATE TABLE IF NOT EXISTS services (
+     id           TEXT PRIMARY KEY,
+     name         TEXT NOT NULL,
+     category     TEXT NOT NULL CHECK (category IN ('data', 'inference', 'scraping')),
+     endpoint_url TEXT NOT NULL UNIQUE,
+     method       TEXT NOT NULL CHECK (method IN ('GET', 'POST')),
+     price_units  NUMERIC(78,0) NOT NULL CHECK (price_units > 0 AND price_units <= 100000),
+     asset        TEXT NOT NULL,
+     network      TEXT NOT NULL,
+     pay_to       TEXT NOT NULL,
+     input_schema JSONB NOT NULL,
+     output_schema JSONB NOT NULL,
+     description  TEXT NOT NULL DEFAULT '',
+     created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+   );
+   ALTER TABLE ledger_entries ADD COLUMN IF NOT EXISTS explorer_url TEXT;
+   CREATE INDEX IF NOT EXISTS idx_ledger_entries_service_id ON ledger_entries (service_id);
+   CREATE INDEX IF NOT EXISTS idx_ledger_entries_buyer ON ledger_entries (buyer);
+   CREATE INDEX IF NOT EXISTS idx_ledger_entries_status ON ledger_entries (status);`,
 ];
 
 export async function migrate(): Promise<void> {
@@ -89,4 +110,40 @@ export async function claimPayment(c: { sigHash: string; authKey: string | null;
     [c.sigHash, c.authKey, c.sellerId, c.route],
   );
   return r.rowCount === 1;
+}
+
+export interface LedgerEntryInput {
+  buyer: string;
+  serviceId: string;
+  serviceName: string;
+  listedPrice: string;
+  askedPrice?: string | null;
+  amountPaid: string;
+  txHash?: string | null;
+  explorerUrl?: string | null;
+  status: 'paid' | 'paid_output_rejected' | 'refused' | 'failed_not_charged';
+  latencyMs: number;
+  reason?: string | null;
+}
+
+export async function insertLedgerEntry(entry: LedgerEntryInput): Promise<string> {
+  const r = await db().query(
+    `INSERT INTO ledger_entries (buyer, service_id, service_name, listed_price, asked_price, amount_paid, tx_hash, explorer_url, status, latency_ms, reason)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+     RETURNING id`,
+    [
+      entry.buyer,
+      entry.serviceId,
+      entry.serviceName,
+      entry.listedPrice,
+      entry.askedPrice ?? null,
+      entry.amountPaid,
+      entry.txHash ?? null,
+      entry.explorerUrl ?? null,
+      entry.status,
+      entry.latencyMs,
+      entry.reason ?? null,
+    ],
+  );
+  return String(r.rows[0].id);
 }
