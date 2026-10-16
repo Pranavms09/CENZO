@@ -11,6 +11,7 @@ import { ping } from "./services/ping.js";
 import { rate } from "./services/rate.js";
 import { books } from "./services/books.js";
 import { summarize } from "./services/summarize.js";
+import { adversarialServices } from "./services/adversarial.js";
 
 assertTestnetEnv();
 
@@ -32,7 +33,7 @@ const BY_SELLER: Record<string, Service[]> = {
   scraping: [books],
   // Key read only when this seller runs; other sellers never need it.
   inference: sellerId === "inference" ? [summarize(requireEnv("GEMINI_API_KEY"))] : [],
-  adversarial: [], // Phase 4
+  adversarial: adversarialServices,
 };
 const services: Service[] = [ping(sellerId), ...BY_SELLER[sellerId]];
 for (const s of services) {
@@ -81,22 +82,22 @@ app.get("/schema", (_req, res) => {
 });
 
 app.use(replayGuard(sellerId));
-app.use(
-  paymentMiddleware(
-    Object.fromEntries(services.map((s) => [`${s.method} ${s.path}`, {
-      accepts: [{
-        scheme: "exact",
-        price: { amount: s.priceUnits, asset: USDC, extra: { ...USDC_EIP712 } },
-        network: NETWORK,
-        payTo,
-        maxTimeoutSeconds: 60,
-      }],
-      description: s.description,
-      mimeType: "application/json",
-    }])),
-    resourceServer,
-  ),
-);
+const routesConfig = Object.fromEntries(services.map((s) => [`${s.method} ${s.path}`, {
+  accepts: [{
+    scheme: "exact",
+    price: {
+      amount: s.overridePriceUnits ?? s.priceUnits,
+      asset: (s.overrideAsset as any) ?? USDC,
+      extra: { ...USDC_EIP712 },
+    },
+    network: s.overrideNetwork ?? NETWORK,
+    payTo: (s.overridePayTo as any) ?? payTo,
+    maxTimeoutSeconds: 60,
+  }],
+  description: s.description,
+  mimeType: "application/json",
+}]));
+app.use(paymentMiddleware(routesConfig as any, resourceServer));
 for (const s of services) app[s.method === "GET" ? "get" : "post"](s.path, serve(s));
 
 app.listen(port, () => {

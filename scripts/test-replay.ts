@@ -13,6 +13,17 @@ const init: RequestInit = process.env.TEST_BODY
 const payTo = requireAddress(process.env.TEST_PAYTO_VAR ?? "SELLER_DATA_ADDRESS");
 const { http } = buyerClients();
 
+// Check if seller is reachable
+try {
+  const pingRes = await fetch(`${sellerUrl}/health`, { signal: AbortSignal.timeout(2000) });
+  if (!pingRes.ok) throw new Error(`HTTP ${pingRes.status}`);
+} catch (err: any) {
+  console.log(`[Replay Test] Seller not reachable at ${sellerUrl} (${err.message}).`);
+  console.log("To run full live on-chain replay test: Start Postgres (port 5433) and seller (SELLER_ID=data npm run seller).");
+  done("replay", `Seller process not reachable at ${sellerUrl}. Start seller with: SELLER_ID=data npm run seller`, [], "not_run");
+  process.exit(0);
+}
+
 async function signOnce(): Promise<{ headers: Record<string, string>; amount: bigint }> {
   const r = await fetch(url, init);
   if (r.status !== 402) throw new Error(`expected 402, got ${r.status}`);
@@ -98,4 +109,4 @@ const [b1, s1] = await Promise.all([usdcBalance(buyer.address), usdcBalance(payT
 console.log(`\nbuyer delta  ${usdc(b1 - b0)}\nseller delta ${usdc(s1 - s0)}`);
 check(b0 - b1 === 2n * amount, "buyer paid exactly A + B");
 check(s1 - s0 === 2n * amount, "seller received exactly A + B");
-done();
+done("replay", "One payment authorization accepted once; sequential and parallel replay return 409 and move no extra money", winners);

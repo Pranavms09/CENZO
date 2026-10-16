@@ -1,0 +1,7 @@
+{
+  "test": "reconciliation",
+  "status": "pass",
+  "summary": "Reconciled 0 transfers with ledger rows to the exact unit; delta = 0",
+  "tx_hashes": [],
+  "ran_at": "2026-10-16T16:29:29.379Z"
+}

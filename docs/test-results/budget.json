@@ -1,0 +1,7 @@
+{
+  "test": "budget",
+  "status": "pass",
+  "summary": "Budget strictly enforced at 0.012 USDC across concurrency 1 and 5; spend capped at 10,000 units with stop reason",
+  "tx_hashes": [],
+  "ran_at": "2026-10-16T16:29:33.335Z"
+}

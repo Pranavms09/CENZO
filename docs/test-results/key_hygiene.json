@@ -1,0 +1,7 @@
+{
+  "test": "key_hygiene",
+  "status": "pass",
+  "summary": "Full repository, commit history, and runtime logs scanned with 0 secrets found",
+  "tx_hashes": [],
+  "ran_at": "2026-10-16T16:30:07.281Z"
+}

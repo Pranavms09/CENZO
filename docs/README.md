@@ -20,6 +20,11 @@ Docs for the pay-per-call agent marketplace (x402 v2, Base Sepolia). Project ove
 | [SECURITY.md](SECURITY.md) | Keys, scanning, replay, settlement order, deploy |
 | [UI-UX.md](UI-UX.md) | Building the dashboard |
 | [DOCUMENTATION-CHECKLIST.md](DOCUMENTATION-CHECKLIST.md) | Before closing a phase |
+| [ARCHITECTURE-DIAGRAM.md](ARCHITECTURE-DIAGRAM.md) | End-to-end Mermaid request and payment lifecycle |
+| [EXAMPLE-TASKS.md](EXAMPLE-TASKS.md) | 3 parametrized judge tasks |
+| [DEMO-SCRIPT.md](DEMO-SCRIPT.md) | 5-minute live judge demo script and fallbacks |
+| [VIVA-QUESTIONS.md](VIVA-QUESTIONS.md) | 20 judge viva questions and answers |
+| [TESTNET-ADDRESSES.md](TESTNET-ADDRESSES.md) | Base Sepolia contract and wallet addresses |
 
 ## Missing
 

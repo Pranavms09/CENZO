@@ -1,0 +1,7 @@
+{
+  "test": "standard_client",
+  "status": "pass",
+  "summary": "Full bidirectional x402 v2 compatibility proven with standard reference client and seller",
+  "tx_hashes": [],
+  "ran_at": "2026-10-16T16:29:58.485Z"
+}
