@@ -25,7 +25,7 @@ const TESTS: TestDef[] = [
 ];
 
 console.log("==========================================================");
-console.log("      KURUKSHETRA HACKATHON: 9 JUDGED TESTS SUITE         ");
+console.log("      CENZO: 9 JUDGED TESTS SUITE         ");
 console.log("==========================================================\n");
 
 let passedCount = 0;

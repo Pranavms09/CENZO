@@ -64,7 +64,7 @@ async function main() {
     console.error(`NOT RUN: ${(e as Error).message}`);
     process.exit(2);
   }
-  console.log("=== KURUKSHETRA RECONCILIATION AUDIT ===");
+  console.log("=== CENZO RECONCILIATION AUDIT ===");
   console.log(`Buyer:       ${buyer}`);
   console.log(`Block Range: ${r.since_block} .. ${r.latest_block} (ledger rows since ${r.since_time})`);
   console.log("\n--- Audit Summary ---");

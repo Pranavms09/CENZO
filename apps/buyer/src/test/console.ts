@@ -39,7 +39,7 @@ try {
   const isUnits = (x: unknown) => typeof x === "string" && /^-?\d+$/.test(x);
 
   const c = await get("/console");
-  check(c.r.status === 200 && /Agent Economy console/.test(c.text) && /default-src 'self'/.test(c.r.headers.get("content-security-policy") ?? ""), "GET /console 200 with CSP");
+  check(c.r.status === 200 && /Cenzo console/.test(c.text) && /default-src 'self'/.test(c.r.headers.get("content-security-policy") ?? ""), "GET /console 200 with CSP");
   for (const f of ["/console/app.js", "/console/style.css"]) check((await get(f)).r.status === 200, `GET ${f} 200`);
 
   const w = (await get("/dev/wallet")).json();

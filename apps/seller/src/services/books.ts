@@ -2,7 +2,7 @@
 import { ServiceError, type Service } from "../service.js";
 
 const ORIGIN = "https://books.toscrape.com";
-const UA = "agent-economy-scraper/0.1 (hackathon; one page per paid call)";
+const UA = "cenzo-scraper/0.1 (hackathon; one page per paid call)";
 const RATINGS: Record<string, number> = { One: 1, Two: 2, Three: 3, Four: 4, Five: 5 };
 
 // robots.txt cache. 404 = no rules = allowed; any other failure = refuse (fail closed).

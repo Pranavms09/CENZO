@@ -80,7 +80,7 @@ Reputation is calculated deterministically from historic ledger records: success
 3. **Escrow & arbitration**: Offer multisig escrow for long-running batch jobs.
 
 #### 18. How does this compare to traditional API marketplaces like RapidAPI?
-RapidAPI requires human accounts, credit cards, vendor lock-in, and monthly recurring plans. Kurukshetra is fully autonomous: agents discover, pay, verify, and switch providers dynamically in milliseconds.
+RapidAPI requires human accounts, credit cards, vendor lock-in, and monthly recurring plans. Cenzo is fully autonomous: agents discover, pay, verify, and switch providers dynamically in milliseconds.
 
 #### 19. What would you build next with more time?
 1. Dynamic price negotiation over 402 headers.

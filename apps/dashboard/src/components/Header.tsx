@@ -21,12 +21,12 @@ export const Header: React.FC<HeaderProps> = ({ theme, onToggleTheme, buyerAddre
     <header className="header-wrapper">
       <div className="header-content">
         <div className="brand-section">
-          <div className="logo-badge" title="Kurukshetra Arena">
+          <div className="logo-badge" title="Cenzo">
             ⚔️
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <h1 className="brand-title">Kurukshetra The Arena</h1>
+              <h1 className="brand-title">Cenzo</h1>
               <span className="network-chip" title="Active Chain: Base Sepolia Testnet">
                 <span className="pulse-dot"></span>
                 Base Sepolia (84532)

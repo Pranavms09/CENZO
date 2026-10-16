@@ -73,7 +73,7 @@ A step-by-step walkthrough demonstrating the live x402 marketplace on Base Sepol
      Paid ledger entries total: 0.022000 USDC
      Reconciliation Delta:      0.000000 USDC (EXACT MATCH to the base unit)
      ```
-3. **Closing statement**: "Kurukshetra proves that AI agents can trade safely, reject malicious peers, and account for every microcent on-chain."
+3. **Closing statement**: "Cenzo proves that AI agents can trade safely, reject malicious peers, and account for every microcent on-chain."
 
 ---
 

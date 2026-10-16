@@ -1,7 +1,7 @@
 # MEMORY
 
 ## Project
-- Pay-per-call agent marketplace on x402 v2, Base Sepolia only (`eip155:84532`). Kurukshetra 24h hackathon; 9 judged tests drive every decision (happy path, reconciliation, budget, price check, replay, seller failure, junk output, standard client, key hygiene).
+- Cenzo: pay-per-call agent marketplace on x402 v2, Base Sepolia only (`eip155:84532`). Kurukshetra 24h hackathon; 9 judged tests drive every decision (happy path, reconciliation, budget, price check, replay, seller failure, junk output, standard client, key hygiene).
 - Brief: `docs/BRIEF.md` (not yet added). Phases 0 to 6 in [docs/PRD.md](docs/PRD.md); stop after each phase and report.
 - State and next steps: [progress.md](progress.md). Architecture: [architecture.md](architecture.md). Specs: [docs/README.md](docs/README.md). Limits: `python3 scripts/check_docs.py`.
 

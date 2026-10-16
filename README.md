@@ -1,4 +1,4 @@
-# Kurukshetra: Pay-per-call Agent Economy
+# Cenzo: Pay-per-call Agent Economy
 
 A marketplace where AI agents pay other agents per request in testnet USDC, using [x402 v2](https://docs.x402.org) (HTTP 402 Payment Required) on **Base Sepolia**. Built for the Kurukshetra 24-hour hackathon.
 

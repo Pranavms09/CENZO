@@ -1,6 +1,6 @@
 # Marketplace Architecture & Payment Lifecycle
 
-This document visualizes the exact lifecycle of an x402 request in Kurukshetra, detailing where payments are **checked**, **signed**, **guarded against replay**, **verified**, **settled**, and **validated for schema conformity**.
+This document visualizes the exact lifecycle of an x402 request in Cenzo, detailing where payments are **checked**, **signed**, **guarded against replay**, **verified**, **settled**, and **validated for schema conformity**.
 
 ## 1. End-to-End Payment Flow Diagram
 

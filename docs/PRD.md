@@ -1,4 +1,4 @@
-# PRD: Pay-per-call Agent Economy
+# PRD: Cenzo, Pay-per-call Agent Economy
 
 Kurukshetra hackathon (24h). Source of truth for scoring is the hackathon brief, `docs/BRIEF.md`, which is **not yet in the repo**. This PRD is derived from the approved project plan and the code built so far. Reconcile prices, schemas and test wording with the brief once it is added.
 
