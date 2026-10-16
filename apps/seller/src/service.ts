@@ -19,6 +19,11 @@ export type Service = {
   outputSchema: JsonSchema;
   timeoutMs: number;
   handler: (input: any, signal: AbortSignal) => Promise<unknown>;
+  overridePriceUnits?: string;
+  overridePayTo?: string;
+  overrideAsset?: string;
+  overrideNetwork?: string;
+  skipOutputValidation?: boolean;
 };
 
 /** GET reads input from the query string, POST from the JSON body. */
@@ -44,7 +49,7 @@ export function serve(s: Service): RequestHandler {
     });
     try {
       const out = await Promise.race([s.handler(input, ac.signal), timeout]);
-      if (!validOut(out)) {
+      if (!s.skipOutputValidation && !validOut(out)) {
         console.error(`${s.id}: own output failed schema: ${errorsText(validOut)}`);
         return fail(500, "output_schema_violation", "seller produced invalid output; not charged");
       }
