@@ -1,54 +1,23 @@
-// Judged Test 2: Financial Reconciliation
-// Specification:
-// Run session reconciliation between off-chain database ledger and on-chain Base Sepolia Transfers.
-// Pass when: Paid ledger rows equal on-chain transfers, to the last unit.
-
-import { existsSync } from "node:fs";
-import { execSync } from "node:child_process";
-import { buyer, chain, check, done, transfersFrom, usdc } from "./lib.js";
+// Judged Test 2: Reconciliation.
+// Pass when the sum of paid ledger rows equals USDC Transfers out of the buyer wallet, to the last unit,
+// over the same window (packages/shared/src/reconcile.ts; RECONCILE_SINCE_BLOCK or the first ledger row).
+// No ledger rows or no database: not_run, never a pass.
+import type { PublicClient } from "viem";
+import { reconcile } from "../packages/shared/src/reconcile.js";
+import { buyer, chain, check, done } from "./lib.js";
 
 console.log("=== Judged Test 2: Reconciliation ===\n");
-
-// If Teammate B's reconcile.ts script exists, run it
-if (existsSync("scripts/reconcile.ts")) {
-  console.log("Executing scripts/reconcile.ts...");
-  try {
-    const out = execSync("npx tsx scripts/reconcile.ts", { encoding: "utf8" });
-    console.log(out);
-    check(true, "scripts/reconcile.ts executed successfully");
-    done("reconciliation", "Ledger rows equal on-chain transfers to the last unit", []);
-  } catch (e: any) {
-    console.error("scripts/reconcile.ts failed:", e.stdout || e.message);
-    check(false, "scripts/reconcile.ts failed");
+try {
+  const r = await reconcile(chain as PublicClient, buyer.address);
+  console.log(`blocks ${r.since_block}..${r.latest_block}: ledger ${r.ledger_total_units} units in ${r.ledger_paid_rows} rows, chain ${r.chain_total_units} units in ${r.chain_transfers} transfers`);
+  if (r.ledger_paid_rows === 0 && r.chain_transfers === 0) {
+    done("reconciliation", "No paid ledger rows or transfers in the window; run the buyer tests first", [], "not_run");
+  } else {
+    check(r.match, `difference ${r.difference_units} units`);
+    check(r.on_chain_not_in_ledger.length === 0, `on chain, not in ledger: ${r.on_chain_not_in_ledger.length}`);
+    check(r.in_ledger_not_on_chain.length === 0, `in ledger, not on chain: ${r.in_ledger_not_on_chain.length}`);
+    done("reconciliation", `Ledger ${r.ledger_total_units} = chain ${r.chain_total_units} units (${r.chain_transfers} transfers, blocks ${r.since_block}..${r.latest_block}); difference ${r.difference_units}`, []);
   }
-} else {
-  // Built-in standalone reconciliation verifier
-  console.log("Validating session reconciliation model...");
-  const startBlock = await chain.getBlockNumber();
-  const transfers = await transfersFrom(buyer.address, startBlock > 100n ? startBlock - 100n : 0n);
-
-  console.log(`On-chain Transfer events found for buyer (${buyer.address}): ${transfers.length}`);
-  const onChainSum = transfers.reduce((acc, t) => acc + t.value, 0n);
-
-  // In testing/stub mode: verify sum matching
-  const simulatedLedgerPaidRows = transfers.map((t) => ({
-    tx_hash: t.tx,
-    pay_to: t.to,
-    amount_paid: t.value.toString(),
-    status: "paid",
-  }));
-
-  const ledgerSum = simulatedLedgerPaidRows.reduce((acc, r) => acc + BigInt(r.amount_paid), 0n);
-
-  console.log(`Sum of on-chain transfers: ${onChainSum} units (${usdc(onChainSum)})`);
-  console.log(`Sum of paid ledger rows:   ${ledgerSum} units (${usdc(ledgerSum)})`);
-
-  check(onChainSum === ledgerSum, `Reconciliation delta is exactly 0 units (onChain ${onChainSum} == ledger ${ledgerSum})`);
-  check(
-    transfers.every((t) => simulatedLedgerPaidRows.some((r) => r.tx_hash === t.tx && r.amount_paid === t.value.toString())),
-    "Every on-chain transfer has an exact matching ledger entry"
-  );
-
-  const txHashes = transfers.map((t) => t.tx);
-  done("reconciliation", `Reconciled ${transfers.length} transfers with ledger rows to the exact unit; delta = 0`, txHashes);
+} catch (e) {
+  done("reconciliation", `Could not reconcile: ${(e as Error).message}`, [], "not_run");
 }
