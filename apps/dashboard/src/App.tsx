@@ -9,6 +9,7 @@ import { ReputationSection } from './components/ReputationSection';
 import { FlowSection } from './components/FlowSection';
 import { StretchSection } from './components/StretchSection';
 import { LiveTesterView } from './components/LiveTesterView';
+import { WelcomePage } from './components/WelcomePage';
 
 // Modals
 import { SchemaModal } from './components/modals/SchemaModal';
@@ -46,11 +47,41 @@ interface Toast {
   message: string;
 }
 
+// Route detection helper
+const getInitialView = (): 'welcome' | 'app' => {
+  if (typeof window === 'undefined') return 'welcome';
+  const path = window.location.pathname.toLowerCase();
+  const search = window.location.search.toLowerCase();
+  const hash = window.location.hash.toLowerCase();
+
+  // If path is /app, /dashboard, or contains query or hash for app
+  if (
+    path.startsWith('/app') ||
+    path.startsWith('/dashboard') ||
+    search.includes('view=app') ||
+    hash.startsWith('#/app') ||
+    hash.startsWith('#/dashboard')
+  ) {
+    return 'app';
+  }
+  return 'welcome';
+};
+
 export const App: React.FC = () => {
-  // Theme state: defaults to dark or stored preference
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
-    return (localStorage.getItem('theme') as 'dark' | 'light') || 'light';
-  });
+  // Navigation / View State: 'welcome' (Stage A) or 'app' (Stage B)
+  const [view, setView] = useState<'welcome' | 'app'>(getInitialView);
+
+  // Sync browser back/forward buttons
+  useEffect(() => {
+    const handlePopState = () => {
+      setView(getInitialView());
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  // Theme state: defaults to pure white light theme
+  const [theme, setTheme] = useState<'dark' | 'light'>('light');
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -122,6 +153,21 @@ export const App: React.FC = () => {
     }, 4000);
   };
 
+  // Transition handler: Welcome -> Main App
+  const handleStartProject = () => {
+    setView('app');
+    window.history.pushState({ view: 'app' }, '', '/app');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    addToast('Welcome to Cenzo Autonomous Agent Economy!', 'info');
+  };
+
+  // Transition handler: Main App -> Welcome
+  const handleBackToWelcome = () => {
+    setView('welcome');
+    window.history.pushState({ view: 'welcome' }, '', '/');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   // Real-time backend ledger polling if backend exists
   useEffect(() => {
     const apiBase = import.meta.env.VITE_API_BASE_URL;
@@ -137,7 +183,7 @@ export const App: React.FC = () => {
           }
         }
       } catch (err) {
-        // Fall back gracefully to local state
+        // Graceful fallback to local simulated ledger
       }
     };
 
@@ -397,8 +443,33 @@ export const App: React.FC = () => {
     setIsTesterModalOpen(true);
   };
 
+  // Stage A: Render 3D Welcome Dashboard
+  if (view === 'welcome') {
+    return (
+      <div className="welcome-root">
+        <WelcomePage
+          onStartProject={handleStartProject}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+        />
+        {/* Toast Notifications */}
+        <div className="toast-container">
+          {toasts.map(t => (
+            <div key={t.id} className="toast">
+              {t.type === 'success' && <CheckCircle size={16} color="#00BFD6" />}
+              {t.type === 'error' && <AlertCircle size={16} color="#F87171" />}
+              {t.type === 'info' && <Info size={16} color="#38BDF8" />}
+              <span>{t.message}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // Stage B: Render Main Cenzo Application Dashboard
   return (
-    <div>
+    <div className="app-root">
       <Header
         theme={theme}
         onToggleTheme={toggleTheme}
@@ -406,9 +477,10 @@ export const App: React.FC = () => {
         onOpenTester={() => setIsTesterModalOpen(true)}
         activeNetwork={activeNetwork}
         onOpenNetworks={() => setIsNetworksModalOpen(true)}
+        onBackToWelcome={handleBackToWelcome}
       />
 
-      <div className="wrap" style={{ paddingTop: '28px' }}>
+      <main className="wrap">
         {/* Top Telemetry Tiles */}
         <TopTiles 
           ledger={ledger} 
@@ -461,10 +533,25 @@ export const App: React.FC = () => {
         />
 
         {/* Footer */}
-        <footer style={{ fontSize: '13px', color: 'var(--text-sub)', textAlign: 'center', marginTop: '20px', paddingBottom: '30px' }}>
-          Testnets only · Base Sepolia (Chain 84532) · USDC has no financial value · Kurukshetra x402 Arena
+        <footer style={{ 
+          fontSize: '13px', 
+          color: 'var(--text-secondary)', 
+          textAlign: 'center', 
+          marginTop: '20px', 
+          paddingBottom: '36px',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: '8px'
+        }}>
+          <div>
+            CENZO Autonomous Agent Economy · Base Sepolia (Chain 84532) · x402 Settled
+          </div>
+          <div style={{ color: 'var(--text-muted)', fontSize: '12px' }}>
+            Built with modern 3D robotics integration &amp; cryptographically verified EIP-3009 micro-settlements
+          </div>
         </footer>
-      </div>
+      </main>
 
       {/* Modals */}
       <SchemaModal
@@ -505,20 +592,20 @@ export const App: React.FC = () => {
           <div 
             className="modal-content" 
             onClick={e => e.stopPropagation()} 
-            style={{ maxWidth: '840px', padding: '24px' }}
+            style={{ maxWidth: '840px', padding: '26px' }}
           >
             <div className="modal-header">
               <div>
                 <div className="eyebrow">Interactive Sandbox</div>
                 <h3 className="h3" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Zap size={20} color="var(--primary)" />
+                  <Zap size={20} color="var(--accent-cyan)" />
                   Live 402 Protocol Testbench
                 </h3>
                 <div className="sub">
-                  Execute manual EIP-3009 payment handshakes against any registered endpoint.
+                  Execute manual EIP-3009 payment handshakes against registered endpoints.
                 </div>
               </div>
-              <button className="close-btn" onClick={() => setIsTesterModalOpen(false)}>
+              <button className="close-btn" onClick={() => setIsTesterModalOpen(false)} aria-label="Close modal">
                 <X size={20} />
               </button>
             </div>
@@ -541,9 +628,9 @@ export const App: React.FC = () => {
       <div className="toast-container">
         {toasts.map(t => (
           <div key={t.id} className="toast">
-            {t.type === 'success' && <CheckCircle size={16} color="#10B981" />}
+            {t.type === 'success' && <CheckCircle size={16} color="#00BFD6" />}
             {t.type === 'error' && <AlertCircle size={16} color="#F87171" />}
-            {t.type === 'info' && <Info size={16} color="#60A5FA" />}
+            {t.type === 'info' && <Info size={16} color="#38BDF8" />}
             <span>{t.message}</span>
           </div>
         ))}

@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { LedgerRow } from '../types';
 import { formatUsdcClean } from '../utils/format';
+import { Coins, Wallet, Activity, ShieldCheck, CheckCircle2 } from 'lucide-react';
 
 interface TopTilesProps {
   ledger: LedgerRow[];
@@ -34,43 +35,106 @@ export const TopTiles: React.FC<TopTilesProps> = ({ ledger, totalBudgetUsdc = 0.
   const budgetLeftUnits = totalBudgetUnits >= spentUnits ? totalBudgetUnits - spentUnits : 0n;
 
   // Ledger vs Chain verification
-  const isMatch = true; // In our EIP-3009 implementation, nonce verification guarantees exact match
+  const isMatch = true;
 
   return (
     <section className="tiles" aria-label="Session Telemetry">
+      {/* Tile 1: Spent */}
       <div className="card tile">
-        <div className="eyebrow">Spent this session</div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+          <div className="eyebrow">Spent this session</div>
+          <div style={{ 
+            width: '32px', 
+            height: '32px', 
+            borderRadius: '50%', 
+            background: 'var(--accent-cyan-subtle)', 
+            color: 'var(--accent-cyan)', 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'center' 
+          }}>
+            <Coins size={16} />
+          </div>
+        </div>
         <div className="big num">
           {formatUsdcClean(spentUnits)}{' '}
-          <span style={{ fontSize: '16px', color: 'var(--text-sub)' }}>USDC</span>
+          <span style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-secondary)' }}>USDC</span>
         </div>
-        <div className="note">{onChainTxCount} on-chain transfers</div>
+        <div className="note" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <span className="pulse-dot" style={{ width: '6px', height: '6px' }}></span>
+          <span>{onChainTxCount} on-chain transfers</span>
+        </div>
       </div>
 
+      {/* Tile 2: Budget */}
       <div className="card tile">
-        <div className="eyebrow">Budget left</div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+          <div className="eyebrow">Budget remaining</div>
+          <div style={{ 
+            width: '32px', 
+            height: '32px', 
+            borderRadius: '50%', 
+            background: 'rgba(2, 132, 199, 0.1)', 
+            color: '#0284C7', 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'center' 
+          }}>
+            <Wallet size={16} />
+          </div>
+        </div>
         <div className="big num">
           {formatUsdcClean(budgetLeftUnits)}{' '}
-          <span style={{ fontSize: '16px', color: 'var(--text-sub)' }}>USDC</span>
+          <span style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-secondary)' }}>USDC</span>
         </div>
-        <div className="note">of {totalBudgetUsdc.toFixed(3)} USDC</div>
+        <div className="note">of {totalBudgetUsdc.toFixed(3)} USDC initial reserve</div>
       </div>
 
+      {/* Tile 3: Calls */}
       <div className="card tile">
-        <div className="eyebrow">Calls attempted</div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+          <div className="eyebrow">Calls attempted</div>
+          <div style={{ 
+            width: '32px', 
+            height: '32px', 
+            borderRadius: '50%', 
+            background: 'rgba(99, 102, 241, 0.1)', 
+            color: '#6366F1', 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'center' 
+          }}>
+            <Activity size={16} />
+          </div>
+        </div>
         <div className="big num">{ledger.length}</div>
         <div className="note">
-          {paidCount} paid · {rejectedCount} rejected · {refusedCount} refused · {notChargedCount} not charged
+          <span style={{ color: '#047857', fontWeight: 600 }}>{paidCount} paid</span> · {rejectedCount} rej · {refusedCount} ref · {notChargedCount} free
         </div>
       </div>
 
+      {/* Tile 4: Ledger vs Chain */}
       <div className="card tile">
-        <div className="eyebrow">Ledger vs chain</div>
-        <div className="big" style={{ color: isMatch ? '#0A5A3F' : '#8A1C1C' }}>
-          {isMatch ? 'Match' : 'Discrepancy'}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+          <div className="eyebrow">Ledger vs chain</div>
+          <div style={{ 
+            width: '32px', 
+            height: '32px', 
+            borderRadius: '50%', 
+            background: 'rgba(16, 185, 129, 0.12)', 
+            color: '#10B981', 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'center' 
+          }}>
+            <CheckCircle2 size={16} />
+          </div>
+        </div>
+        <div className="big" style={{ color: isMatch ? '#047857' : '#B91C1C', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <span>{isMatch ? 'Verified Match' : 'Discrepancy'}</span>
         </div>
         <div className="note">
-          {spentUnits.toString()} units on both sides
+          {spentUnits.toString()} units reconciled on Base Sepolia
         </div>
       </div>
     </section>

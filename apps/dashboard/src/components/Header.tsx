@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Copy, Check, ExternalLink, Sun, Moon, Radio, Zap } from 'lucide-react';
+import { Copy, Check, ExternalLink, Sun, Moon, Zap, ArrowLeft, Bot } from 'lucide-react';
 import { shortAddress, EXPLORER_ADDR_BASE } from '../utils/format';
 
 interface HeaderProps {
@@ -9,6 +9,7 @@ interface HeaderProps {
   onOpenTester?: () => void;
   activeNetwork?: string;
   onOpenNetworks?: () => void;
+  onBackToWelcome?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -17,7 +18,8 @@ export const Header: React.FC<HeaderProps> = ({
   buyerAddress,
   onOpenTester,
   activeNetwork = 'Base Sepolia · testnet',
-  onOpenNetworks
+  onOpenNetworks,
+  onBackToWelcome
 }) => {
   const [copied, setCopied] = useState(false);
 
@@ -28,56 +30,87 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <>
-      {/* Banner */}
-      <div className="banner">
-        <span className="live-pill">Live</span>
-        <span>Interactive Mode: All 402 features, safety guards, dynamic pipeline simulation &amp; ledger export are working.</span>
+    <div className="app-header-wrapper">
+      {/* Top Banner */}
+      <div className="app-banner">
+        <span className="live-pill">Live Environment</span>
+        <span>Interactive Mode: All 402 protocol features, safety guards, dynamic pipeline simulation &amp; ledger telemetry active.</span>
       </div>
 
-      <header>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div className="logo-402" aria-hidden="true" title="x402 Protocol">
-            402
+      <header className="app-header">
+        {/* Brand identity */}
+        <div 
+          className="app-brand-area" 
+          onClick={onBackToWelcome}
+          title={onBackToWelcome ? "Return to 3D Robot Welcome Page" : "Cenzo Platform"}
+        >
+          <div className="logo-cenzo" aria-hidden="true">
+            C
           </div>
           <div>
-            <div style={{ fontSize: '22px', fontWeight: 700, letterSpacing: '-0.01em' }}>
-              Pay-per-call Agent Economy
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span className="app-title">CENZO</span>
+              <span className="welcome-status-pill" style={{ padding: '2px 8px', fontSize: '11px' }}>
+                <span className="status-dot-pulse"></span>
+                Active
+              </span>
             </div>
-            <div style={{ fontSize: '13px', color: 'var(--text-sub)' }}>
-              Agents hire agents. Settled per request in USDC.
+            <div className="app-subtitle">
+              <span>Autonomous Agent Economy</span>
+              <span>·</span>
+              <span style={{ color: 'var(--accent-cyan)', fontWeight: 600 }}>x402 Settled</span>
             </div>
           </div>
         </div>
 
-        <nav>
-          <a href="#registry">Registry</a>
-          <a href="#buyer">Buyer agent</a>
-          <a href="#safety">Payment safety</a>
-          <a href="#ledger">Ledger</a>
-          <a href="#reputation">Reputation</a>
-          <a href="#flow">402 flow</a>
-          <a href="#stretch">Stretch</a>
+        {/* Section anchor navigation */}
+        <nav className="app-nav" aria-label="Section Navigation">
+          {onBackToWelcome && (
+            <button 
+              type="button"
+              onClick={onBackToWelcome}
+              className="nav-tab"
+              style={{
+                color: 'var(--text-primary)',
+                background: 'var(--bg-subtle)',
+                border: '1px solid var(--border-color)',
+                marginRight: '6px'
+              }}
+              title="Return to 3D Robot Showcase"
+            >
+              <ArrowLeft size={13} />
+              <span>3D Showcase</span>
+            </button>
+          )}
+          <a href="#registry" className="nav-tab">Registry</a>
+          <a href="#buyer" className="nav-tab">Buyer Agent</a>
+          <a href="#safety" className="nav-tab">Safety</a>
+          <a href="#ledger" className="nav-tab">Ledger</a>
+          <a href="#reputation" className="nav-tab">Reputation</a>
+          <a href="#flow" className="nav-tab">402 Flow</a>
+          <a href="#stretch" className="nav-tab">Governance</a>
+          
           {onOpenTester && (
             <button 
               onClick={onOpenTester}
-              className="btn2"
+              className="nav-tab"
               style={{
-                minHeight: '32px',
-                padding: '4px 12px',
-                fontSize: '13px',
-                color: 'var(--primary)',
-                borderColor: 'var(--primary)',
-                cursor: 'pointer'
+                color: 'var(--text-primary)',
+                background: 'var(--accent-cyan-subtle)',
+                border: '1px solid var(--accent-cyan-border)',
+                fontWeight: 700
               }}
+              title="Open Live 402 Protocol Testbench"
             >
-              <Zap size={14} />
-              402 Testbench
+              <Zap size={13} color="var(--accent-cyan)" />
+              <span>Testbench</span>
             </button>
           )}
         </nav>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+        {/* Action Controls */}
+        <div className="header-actions">
+          {/* Network Selector Pill */}
           <button 
             onClick={onOpenNetworks}
             className="badge b-cat" 
@@ -86,62 +119,68 @@ export const Header: React.FC<HeaderProps> = ({
               alignItems: 'center', 
               gap: '6px', 
               cursor: 'pointer',
-              border: 'none',
-              fontFamily: 'inherit',
-              padding: '6px 12px'
+              padding: '6px 12px',
+              borderRadius: 'var(--radius-pill)',
+              border: '1px solid var(--border-color)',
+              background: 'var(--bg-card)',
+              color: 'var(--text-primary)',
+              fontFamily: 'inherit'
             }}
-            title="Click to view network settlement options"
+            title="Click to switch settlement network"
           >
             <span className="pulse-dot"></span>
             <span>{activeNetwork}</span>
           </button>
 
+          {/* Buyer Wallet Address */}
           <div 
             className="mono" 
             style={{ 
-              fontSize: '13px', 
+              fontSize: '12.5px', 
               background: 'var(--bg-card)', 
               border: '1px solid var(--border-color)', 
-              borderRadius: '10px', 
-              padding: '6px 10px',
+              borderRadius: 'var(--radius-pill)', 
+              padding: '5px 12px',
               display: 'flex',
               alignItems: 'center',
-              gap: '8px'
+              gap: '8px',
+              boxShadow: 'var(--shadow-card)'
             }}
           >
-            <span style={{ color: 'var(--text-sub)' }}>Buyer wallet</span>
+            <span style={{ color: 'var(--text-secondary)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Wallet</span>
             <a 
               href={`${EXPLORER_ADDR_BASE}${buyerAddress}`}
               target="_blank"
               rel="noopener noreferrer"
-              style={{ fontWeight: 600, color: 'var(--text-main)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-              title="View on Base Sepolia block explorer"
+              style={{ fontWeight: 600, color: 'var(--text-primary)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+              title="View buyer wallet on Base Sepolia block explorer"
             >
               {shortAddress(buyerAddress)}
-              <ExternalLink size={12} color="var(--text-sub)" />
+              <ExternalLink size={12} color="var(--text-muted)" />
             </a>
             <button
               onClick={handleCopy}
               className="btn2"
-              style={{ minHeight: '26px', padding: '2px 6px', border: 'none', background: 'transparent', cursor: 'pointer' }}
+              style={{ minHeight: '24px', width: '24px', padding: 0, border: 'none', background: 'transparent', cursor: 'pointer' }}
               title="Copy buyer address"
               aria-label="Copy buyer address"
             >
-              {copied ? <Check size={13} color="#10B981" /> : <Copy size={13} color="var(--text-sub)" />}
+              {copied ? <Check size={13} color="#10B981" /> : <Copy size={13} color="var(--text-muted)" />}
             </button>
           </div>
 
+          {/* Dark/Light Mode Switcher */}
           <button
             onClick={onToggleTheme}
             className="btn2"
-            style={{ minHeight: '36px', width: '36px', padding: 0 }}
+            style={{ minHeight: '36px', width: '36px', padding: 0, borderRadius: '50%' }}
             title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
             aria-label="Toggle theme"
           >
-            {theme === 'dark' ? <Sun size={17} color="#FBBF24" /> : <Moon size={17} />}
+            {theme === 'dark' ? <Sun size={16} color="#FBBF24" /> : <Moon size={16} />}
           </button>
         </div>
       </header>
-    </>
+    </div>
   );
 };
