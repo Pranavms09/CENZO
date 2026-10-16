@@ -1,7 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { 
-  Header 
-} from './components/Header';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { Header } from './components/Header';
+import { WelcomeView } from './components/WelcomeView';
 import { LedgerView } from './components/LedgerView';
 import { RegistryView } from './components/RegistryView';
 import { ReputationView } from './components/ReputationView';
@@ -16,12 +15,15 @@ import {
 } from './mockData';
 import { LedgerRow, ServiceItem } from './types';
 import { formatUsdc } from './utils/format';
-import { BookOpen, Database, Shield, Bot, Play, Layers } from 'lucide-react';
+import { Layers, Database, Shield, Bot, Play } from 'lucide-react';
+
+type AppRoute = 'welcome' | 'dashboard';
+type TabType = 'ledger' | 'registry' | 'reputation' | 'tasks' | 'tester';
 
 export const App: React.FC = () => {
-  // Theme state
+  // Theme state: defaults to 'light' to match the DYP reference aesthetic
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
-    return (localStorage.getItem('theme') as 'dark' | 'light') || 'dark';
+    return (localStorage.getItem('theme') as 'dark' | 'light') || 'light';
   });
 
   useEffect(() => {
@@ -33,8 +35,59 @@ export const App: React.FC = () => {
     setTheme(prev => (prev === 'dark' ? 'light' : 'dark'));
   };
 
-  // Active Tab: 'ledger' | 'registry' | 'reputation' | 'tasks' | 'tester'
-  const [activeTab, setActiveTab] = useState<'ledger' | 'registry' | 'reputation' | 'tasks' | 'tester'>('ledger');
+  // Route & Tab sync with window location hash
+  const parseHash = (): { route: AppRoute; tab: TabType } => {
+    const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
+    if (hash === 'welcome' || hash === '') {
+      return { route: 'welcome', tab: 'ledger' };
+    }
+    if (['ledger', 'registry', 'reputation', 'tasks', 'tester'].includes(hash)) {
+      return { route: 'dashboard', tab: hash as TabType };
+    }
+    if (hash.startsWith('dashboard')) {
+      const parts = hash.split('/');
+      const subTab = parts[1] as TabType;
+      if (['ledger', 'registry', 'reputation', 'tasks', 'tester'].includes(subTab)) {
+        return { route: 'dashboard', tab: subTab };
+      }
+      return { route: 'dashboard', tab: 'ledger' };
+    }
+    return { route: 'welcome', tab: 'ledger' };
+  };
+
+  const [currentRoute, setCurrentRoute] = useState<AppRoute>(() => parseHash().route);
+  const [activeTab, setActiveTab] = useState<TabType>(() => parseHash().tab);
+
+  // Sync hash changes from browser history (Back/Forward)
+  useEffect(() => {
+    const handleHashChange = () => {
+      const parsed = parseHash();
+      setCurrentRoute(parsed.route);
+      setActiveTab(parsed.tab);
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  // Navigation handlers
+  const navigateToDashboard = useCallback((targetTab: TabType = 'ledger') => {
+    setCurrentRoute('dashboard');
+    setActiveTab(targetTab);
+    window.location.hash = `#/dashboard/${targetTab}`;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const navigateToWelcome = useCallback(() => {
+    setCurrentRoute('welcome');
+    window.location.hash = '#/welcome';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleTabSelect = (tab: TabType) => {
+    setActiveTab(tab);
+    window.location.hash = `#/dashboard/${tab}`;
+  };
 
   // Application Data States
   const [ledger, setLedger] = useState<LedgerRow[]>(INITIAL_LEDGER);
@@ -87,6 +140,17 @@ export const App: React.FC = () => {
 
   const successCount = useMemo(() => ledger.filter(r => r.status === 'paid').length, [ledger]);
 
+  // Stage A: Welcome Dashboard
+  if (currentRoute === 'welcome') {
+    return (
+      <WelcomeView
+        onStartProject={() => navigateToDashboard('ledger')}
+        onNavigateTab={(tab) => navigateToDashboard(tab)}
+      />
+    );
+  }
+
+  // Stage B: Main Cenzo Application Dashboard
   return (
     <div className="app-container">
       <div className="ambient-glow" />
@@ -96,14 +160,16 @@ export const App: React.FC = () => {
         theme={theme} 
         onToggleTheme={toggleTheme} 
         buyerAddress={buyerAddress} 
+        onGoToWelcome={navigateToWelcome}
       />
 
       {/* Nav Tabs Bar */}
-      <div className="nav-tabs-wrapper">
+      <nav className="nav-tabs-wrapper" aria-label="Application Sections">
         <button
           id="tab-btn-ledger"
           className={`nav-tab-btn ${activeTab === 'ledger' ? 'active' : ''}`}
-          onClick={() => setActiveTab('ledger')}
+          onClick={() => handleTabSelect('ledger')}
+          aria-selected={activeTab === 'ledger'}
         >
           <Layers size={16} />
           Payment Ledger
@@ -113,7 +179,8 @@ export const App: React.FC = () => {
         <button
           id="tab-btn-registry"
           className={`nav-tab-btn ${activeTab === 'registry' ? 'active' : ''}`}
-          onClick={() => setActiveTab('registry')}
+          onClick={() => handleTabSelect('registry')}
+          aria-selected={activeTab === 'registry'}
         >
           <Database size={16} />
           Service Registry
@@ -123,7 +190,8 @@ export const App: React.FC = () => {
         <button
           id="tab-btn-reputation"
           className={`nav-tab-btn ${activeTab === 'reputation' ? 'active' : ''}`}
-          onClick={() => setActiveTab('reputation')}
+          onClick={() => handleTabSelect('reputation')}
+          aria-selected={activeTab === 'reputation'}
         >
           <Shield size={16} />
           Reputation Matrix
@@ -133,7 +201,8 @@ export const App: React.FC = () => {
         <button
           id="tab-btn-tasks"
           className={`nav-tab-btn ${activeTab === 'tasks' ? 'active' : ''}`}
-          onClick={() => setActiveTab('tasks')}
+          onClick={() => handleTabSelect('tasks')}
+          aria-selected={activeTab === 'tasks'}
         >
           <Bot size={16} />
           Task Inspector
@@ -143,12 +212,13 @@ export const App: React.FC = () => {
         <button
           id="tab-btn-tester"
           className={`nav-tab-btn ${activeTab === 'tester' ? 'active' : ''}`}
-          onClick={() => setActiveTab('tester')}
+          onClick={() => handleTabSelect('tester')}
+          aria-selected={activeTab === 'tester'}
         >
           <Play size={16} />
           Live 402 Testbench
         </button>
-      </div>
+      </nav>
 
       {/* Main Content Area */}
       <main className="main-content">
@@ -157,9 +227,9 @@ export const App: React.FC = () => {
           <div className="stat-card">
             <div className="stat-label">
               <span>Settled Volume (USDC)</span>
-              <span style={{ color: '#10b981' }}>Base Sepolia</span>
+              <span className="stat-accent-badge">Base Sepolia</span>
             </div>
-            <div className="stat-value" style={{ color: '#10b981' }}>
+            <div className="stat-value stat-val-emerald">
               ${formatUsdc(totalSettledUsdcUnits)}
             </div>
             <div className="stat-sub">
@@ -170,7 +240,7 @@ export const App: React.FC = () => {
           <div className="stat-card">
             <div className="stat-label">
               <span>Settled Micro-Calls</span>
-              <span>200 OK</span>
+              <span className="stat-sub-badge">200 OK</span>
             </div>
             <div className="stat-value">
               {successCount} <span style={{ fontSize: '1rem', color: 'var(--text-muted)' }}>/ {ledger.length}</span>
@@ -183,9 +253,9 @@ export const App: React.FC = () => {
           <div className="stat-card">
             <div className="stat-label">
               <span>Registered Sellers</span>
-              <span>Nodes</span>
+              <span className="stat-sub-badge">Nodes</span>
             </div>
-            <div className="stat-value" style={{ color: '#38bdf8' }}>
+            <div className="stat-value stat-val-cyan">
               {reputations.length} Sellers
             </div>
             <div className="stat-sub">
@@ -196,9 +266,9 @@ export const App: React.FC = () => {
           <div className="stat-card">
             <div className="stat-label">
               <span>Security Invariant</span>
-              <span>EIP-3009</span>
+              <span className="stat-sub-badge">EIP-3009</span>
             </div>
-            <div className="stat-value" style={{ fontSize: '1.25rem', color: '#a855f7', marginTop: '4px' }}>
+            <div className="stat-value stat-val-purple">
               Replay Protected
             </div>
             <div className="stat-sub">
@@ -212,7 +282,6 @@ export const App: React.FC = () => {
           <LedgerView 
             ledger={ledger} 
             onRefresh={() => {
-              // Simulated fresh poll
               setIsPolling(true);
             }}
             isPolling={isPolling}
@@ -222,8 +291,8 @@ export const App: React.FC = () => {
         {activeTab === 'registry' && (
           <RegistryView 
             services={services}
-            onTriggerTest={(service) => {
-              setActiveTab('tester');
+            onTriggerTest={() => {
+              handleTabSelect('tester');
             }}
           />
         )}
