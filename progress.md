@@ -25,6 +25,11 @@ Phase 3 (buyer agent, `apps/buyer`) built and tested. Phase 2 (registry) is with
 - Fixed: registry seed advertised a hand-written inference schema; reconcile compared all-time ledger with last 100 blocks; replay payments missing from the ledger; render buyer ran `npm run ping`; hygiene flagged public tx hashes.
 - Deduplicated: reconcile (3 copies into `packages/shared/src/reconcile.ts`), budget and price-check logic, schema-to-listing mapping (fixture now snapshots the registry).
 
+## Dashboard redesign (branch `feat/dashboard-redesign`)
+- Stitch project `1599445023679210204`, design system "Cenzo Ledger".
+- Built: sidebar shell (`Sidebar.tsx` replaces `Header.tsx`), per-page header, KPI strip on Ledger only, flat tokens in `index.css`. `tsc` + `vite build` pass; 5 tabs checked at 1440px and 390px (no horizontal overflow).
+- Landing (`Landing.tsx`) at `#/`, dashboard at `#/dashboard/<tab>` (hash routes, no router dep). Built from Stitch "Landing v2" sections with its hero/sellers photos (`public/landing/`); verified routes + 390px.
+
 ## Blockers
 - Facilitator gas wallet unfunded.
 - No registry on any branch yet; buyer uses the fixture.

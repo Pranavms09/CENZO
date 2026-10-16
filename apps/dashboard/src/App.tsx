@@ -1,7 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { 
-  Header 
-} from './components/Header';
+import { Sidebar, NavItem } from './components/Sidebar';
 import { LedgerView } from './components/LedgerView';
 import { RegistryView } from './components/RegistryView';
 import { ReputationView } from './components/ReputationView';
@@ -16,7 +14,17 @@ import {
 } from './mockData';
 import { LedgerRow, ServiceItem } from './types';
 import { formatUsdc } from './utils/format';
-import { BookOpen, Database, Shield, Bot, Play, Layers } from 'lucide-react';
+import { Database, Shield, Bot, Play, Layers } from 'lucide-react';
+
+type Tab = 'ledger' | 'registry' | 'reputation' | 'tasks' | 'tester';
+
+const PAGE_COPY: Record<Tab, { title: string; subtitle: string }> = {
+  ledger: { title: 'Payment Ledger', subtitle: 'Every x402 call the buyer agent made. Settled only on 2xx.' },
+  registry: { title: 'Service Registry', subtitle: 'Paid endpoints agents can discover. Price, asset and payTo are verified before every payment.' },
+  reputation: { title: 'Seller Reputation', subtitle: 'Computed from the ledger. Buyers route around sellers who fail, overcharge or return junk.' },
+  tasks: { title: 'Task Inspector', subtitle: 'What the buyer agent was asked, what it spent, and why.' },
+  tester: { title: '402 Testbench', subtitle: 'Fire a real paid call against any registered service and watch the handshake.' },
+};
 
 export const App: React.FC = () => {
   // Theme state
@@ -33,8 +41,10 @@ export const App: React.FC = () => {
     setTheme(prev => (prev === 'dark' ? 'light' : 'dark'));
   };
 
-  // Active Tab: 'ledger' | 'registry' | 'reputation' | 'tasks' | 'tester'
-  const [activeTab, setActiveTab] = useState<'ledger' | 'registry' | 'reputation' | 'tasks' | 'tester'>('ledger');
+  const [activeTab, setActiveTab] = useState<Tab>(() => {
+    const tab = window.location.hash.split('/')[2];
+    return tab && tab in PAGE_COPY ? (tab as Tab) : 'ledger';
+  });
 
   // Application Data States
   const [ledger, setLedger] = useState<LedgerRow[]>(INITIAL_LEDGER);
@@ -87,125 +97,90 @@ export const App: React.FC = () => {
 
   const successCount = useMemo(() => ledger.filter(r => r.status === 'paid').length, [ledger]);
 
+  const navItems: NavItem<Tab>[] = [
+    { id: 'ledger', label: 'Payment Ledger', icon: Layers, count: ledger.length },
+    { id: 'registry', label: 'Service Registry', icon: Database, count: services.length },
+    { id: 'reputation', label: 'Reputation', icon: Shield, count: reputations.length },
+    { id: 'tasks', label: 'Task Inspector', icon: Bot, count: tasks.length },
+    { id: 'tester', label: '402 Testbench', icon: Play },
+  ];
+
   return (
     <div className="app-container">
-      <div className="ambient-glow" />
-
-      {/* Header */}
-      <Header 
-        theme={theme} 
-        onToggleTheme={toggleTheme} 
-        buyerAddress={buyerAddress} 
+      <Sidebar
+        items={navItems}
+        active={activeTab}
+        onSelect={(tab) => {
+          setActiveTab(tab);
+          // replaceState fires no hashchange, so App keeps its in-memory ledger.
+          window.history.replaceState(null, '', `#/dashboard/${tab}`);
+        }}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        buyerAddress={buyerAddress}
       />
 
-      {/* Nav Tabs Bar */}
-      <div className="nav-tabs-wrapper">
-        <button
-          id="tab-btn-ledger"
-          className={`nav-tab-btn ${activeTab === 'ledger' ? 'active' : ''}`}
-          onClick={() => setActiveTab('ledger')}
-        >
-          <Layers size={16} />
-          Payment Ledger
-          <span className="tab-badge">{ledger.length}</span>
-        </button>
-
-        <button
-          id="tab-btn-registry"
-          className={`nav-tab-btn ${activeTab === 'registry' ? 'active' : ''}`}
-          onClick={() => setActiveTab('registry')}
-        >
-          <Database size={16} />
-          Service Registry
-          <span className="tab-badge">{services.length}</span>
-        </button>
-
-        <button
-          id="tab-btn-reputation"
-          className={`nav-tab-btn ${activeTab === 'reputation' ? 'active' : ''}`}
-          onClick={() => setActiveTab('reputation')}
-        >
-          <Shield size={16} />
-          Reputation Matrix
-          <span className="tab-badge">{reputations.length}</span>
-        </button>
-
-        <button
-          id="tab-btn-tasks"
-          className={`nav-tab-btn ${activeTab === 'tasks' ? 'active' : ''}`}
-          onClick={() => setActiveTab('tasks')}
-        >
-          <Bot size={16} />
-          Task Inspector
-          <span className="tab-badge">{tasks.length}</span>
-        </button>
-
-        <button
-          id="tab-btn-tester"
-          className={`nav-tab-btn ${activeTab === 'tester' ? 'active' : ''}`}
-          onClick={() => setActiveTab('tester')}
-        >
-          <Play size={16} />
-          Live 402 Testbench
-        </button>
-      </div>
-
-      {/* Main Content Area */}
       <main className="main-content">
-        {/* Top Telemetry / Key Metric Cards */}
+        <header className="page-header">
+          <h1 className="page-title">{PAGE_COPY[activeTab].title}</h1>
+          <p className="page-subtitle">{PAGE_COPY[activeTab].subtitle}</p>
+        </header>
+
+        {activeTab === 'ledger' && (
         <section className="stats-grid" aria-label="Key Performance Metrics">
           <div className="stat-card">
             <div className="stat-label">
-              <span>Settled Volume (USDC)</span>
-              <span style={{ color: '#10b981' }}>Base Sepolia</span>
+              <span>Settled volume</span>
+              <span>USDC</span>
             </div>
-            <div className="stat-value" style={{ color: '#10b981' }}>
+            <div className="stat-value accent">
               ${formatUsdc(totalSettledUsdcUnits)}
             </div>
             <div className="stat-sub">
-              {totalSettledUsdcUnits.toString()} base units (6 decimals)
+              {totalSettledUsdcUnits.toString()} base units
             </div>
           </div>
 
           <div className="stat-card">
             <div className="stat-label">
-              <span>Settled Micro-Calls</span>
-              <span>200 OK</span>
+              <span>Settled calls</span>
+              <span>2xx</span>
             </div>
             <div className="stat-value">
-              {successCount} <span style={{ fontSize: '1rem', color: 'var(--text-muted)' }}>/ {ledger.length}</span>
+              {successCount} <span className="stat-value-dim">/ {ledger.length}</span>
             </div>
             <div className="stat-sub">
-              Overall Success: {ledger.length > 0 ? ((successCount / ledger.length) * 100).toFixed(1) : 0}%
+              {ledger.length > 0 ? ((successCount / ledger.length) * 100).toFixed(1) : 0}% success
             </div>
           </div>
 
           <div className="stat-card">
             <div className="stat-label">
-              <span>Registered Sellers</span>
-              <span>Nodes</span>
+              <span>Sellers</span>
+              <span>Registry</span>
             </div>
-            <div className="stat-value" style={{ color: '#38bdf8' }}>
-              {reputations.length} Sellers
+            <div className="stat-value">
+              {reputations.length} <span className="stat-value-dim">/ {services.length} endpoints</span>
             </div>
             <div className="stat-sub">
-              {services.length} Endpoints Active
+              Price + payTo verified per call
             </div>
           </div>
 
           <div className="stat-card">
             <div className="stat-label">
-              <span>Security Invariant</span>
+              <span>Replay protection</span>
               <span>EIP-3009</span>
             </div>
-            <div className="stat-value" style={{ fontSize: '1.25rem', color: '#a855f7', marginTop: '4px' }}>
-              Replay Protected
+            <div className="stat-value stat-value-sm">
+              Locked
             </div>
             <div className="stat-sub">
-              SHA256 Sig Hash + Auth Key Lock
+              Sig hash + nonce claimed
             </div>
           </div>
         </section>
+        )}
 
         {/* Tab View Render */}
         {activeTab === 'ledger' && (

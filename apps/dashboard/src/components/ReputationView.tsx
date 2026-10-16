@@ -179,7 +179,7 @@ export const ReputationView: React.FC<ReputationViewProps> = ({ reputations }) =
 
                 <div style={{ background: 'var(--bg-tertiary)', padding: '10px', borderRadius: 'var(--radius-sm)' }}>
                   <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Median Price</div>
-                  <div className="mono-text" style={{ fontWeight: 700, fontSize: '0.95rem', color: '#38bdf8', marginTop: '2px' }}>
+                  <div className="mono-text" style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)', marginTop: '2px' }}>
                     ${formatUsdc(rep.median_price_units)}
                   </div>
                 </div>
