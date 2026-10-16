@@ -8,6 +8,8 @@ import { migrate } from "@agent/shared/db";
 import { replayGuard } from "./replay.js";
 import { serve, type Service } from "./service.js";
 import { ping } from "./services/ping.js";
+import { rate } from "./services/rate.js";
+import { books } from "./services/books.js";
 
 assertTestnetEnv();
 
@@ -24,7 +26,13 @@ if (!SELLER_IDS.includes(sellerId)) {
 const payTo = requireAddress(`SELLER_${sellerId.toUpperCase()}_ADDRESS`);
 const port = Number(process.env.PORT ?? 4021);
 
-const services: Service[] = [ping(sellerId)];
+const BY_SELLER: Record<string, Service[]> = {
+  data: [rate],
+  scraping: [books],
+  inference: [],
+  adversarial: [], // Phase 4
+};
+const services: Service[] = [ping(sellerId), ...BY_SELLER[sellerId]];
 for (const s of services) {
   if (!/^\d+$/.test(s.priceUnits) || BigInt(s.priceUnits) <= 0n || BigInt(s.priceUnits) > MAX_PRICE_UNITS) {
     console.error(`FATAL: ${s.id} price ${s.priceUnits} outside 1..${MAX_PRICE_UNITS} units`);
@@ -35,7 +43,20 @@ for (const s of services) {
 await migrate();
 
 const resourceServer = new x402ResourceServer(new HTTPFacilitatorClient({ url: FACILITATOR_URL }))
-  .register(NETWORK, new ExactEvmScheme());
+  .register(NETWORK, new ExactEvmScheme())
+  // The middleware answers a failed verify with a bare 402; log why (payer address only, no payload).
+  .onAfterVerify(async ({ result }) => {
+    if (!result.isValid) console.log(`verify invalid payer=${result.payer ?? "?"} reason=${result.invalidReason ?? "?"} ${result.invalidMessage ?? ""}`);
+  })
+  .onVerifyFailure(async ({ error }) => {
+    console.error(`verify error: ${error.message}`);
+  })
+  .onAfterSettle(async ({ result }) => {
+    console.log(`settled tx=${result.transaction} payer=${result.payer ?? "?"} success=${result.success}`);
+  })
+  .onSettleFailure(async ({ error }) => {
+    console.error(`settle error: ${error.message}`);
+  });
 
 const app = express();
 app.use(express.json({ limit: "64kb" }));

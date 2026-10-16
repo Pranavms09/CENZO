@@ -18,7 +18,8 @@
     "ping": "tsx apps/buyer/src/ping.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test:replay": "tsx scripts/test-replay.ts",
-    "test:failure": "tsx scripts/test-failure.ts"
+    "test:failure": "tsx scripts/test-failure.ts",
+    "test:unit": "tsx scripts/test-service.ts"
   },
   "devDependencies": {
     "@types/node": "^22.13.4",
