@@ -65,3 +65,18 @@ Estimate, scrape pages (parallel), filter and sort locally, one FX call, summari
 ## Dev console
 
 `GET /console` (static, `apps/buyer/console/`, strict CSP) plus read-only `GET /dev/wallet|ledger|summary|services|reconcile`. Enabled when `ENABLE_DEV_CONSOLE=1`; default on, off when `RENDER` is set. No keys in any response. `/dev/reconcile?since_block=` defaults to `RECONCILE_SINCE_BLOCK`, else the block before the first ledger row; max 20000 blocks (the public RPC caps `eth_getLogs` at 200 blocks per call). Start: `docker compose up -d && npm run dev:all`, open http://localhost:4030/console. Test: `npm run test:console`. Replaced later by the React dashboard.
+
+## Reconcile breakdown (Phase 3 live runs, 2026-10-16)
+
+Console reconcile from block 48194209: ledger 70000 = chain 70000 units, 16 transfers, nothing unmatched either way. Tx prefixes; full hashes in `ledger_entries`.
+
+| Run | Units | Paid rows (tx) |
+|---|---:|---|
+| Happy path, 1st try (`failed`: page-2 scrape hit a facilitator settle failure, before the retry fix) | 17000 | books 0xbd63a0f4, rate 0xb2a3af81, summary 0x2e72301d |
+| Happy path, 2nd try (`done`) | 22000 | books 0x74c8312d, books 0x55b29341, rate 0x96e3a321, summary 0xa67646fd |
+| Budget 12000, concurrency 1 | 12000 | books 0x67d864ad, books 0xf632a5b1, rate 0x798a6150 |
+| Budget 12000, concurrency 5 | 12000 | books 0x554f847c, books 0xca6a1e2e, rate 0x46e1ed98 |
+| Junk output | 6000 | junk (`paid_output_rejected`) 0x4a6c7f73, books 0x7801a881 |
+| Standard client (official example) | 1000 | weather 0xe2833672 |
+| Price check, API checks (budget 1) | 0 | refused rows only |
+| Retries after facilitator failures | 0 | 3 `failed_not_charged` rows, authorisations expired unused |

@@ -13,6 +13,7 @@ Postgres 16. Single database shared by all services. Code: `packages/shared/src/
 - `MIGRATIONS: string[]` in `db.ts`. Index + 1 = version.
 - `migrate()` runs at service start: takes `pg_advisory_lock(402402)` so concurrent services do not race, creates `schema_migrations` if needed, applies each missing migration in its own transaction, records the version, unlocks.
 - **Append only.** Never edit or reorder an applied migration; add a new string at the end. A failed migration rolls back and the process exits.
+- **Taken versions:** 1 `payment_claims`, 2 `ledger_entries`, 3 `payment_intents` (already on `main`). Teammate B (registry) must not recreate these tables and must use versions 4 and up.
 
 ## 3. Tables (built)
 
