@@ -14,7 +14,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({ onStartProject, onNavi
   useEffect(() => {
     const timer = setTimeout(() => {
       setIsSplineLoaded(true);
-    }, 9000);
+    }, 4500);
     return () => clearTimeout(timer);
   }, []);
 
