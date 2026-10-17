@@ -16,8 +16,8 @@ Phase 3 (buyer agent, `apps/buyer`) built and tested. Phase 2 (registry) is with
 - API: caps, CORS allow-list, rate limit, LLM parse ignored injected payment instruction.
 
 ## Phase 3.5 (branch `a/buyer`)
-- Done: reconcile breakdown, branch, contract alignment (`endpoint_url`, `success_rate`), unusable-output rejection, dev console, `apps/facilitator` (offline tests pass), `docs/API_CONTRACT.md`.
-- Pending: facilitator live tests (load 20+5, replay, failure, happy, budget, junk via `FACILITATOR_URL=http://localhost:4040`). Gas wallet `0xE349DACE04863f62ADaE4e0d70C0993DF2844793` has 0 ETH.
+- Done: reconcile breakdown, contract alignment, unusable-output rejection, dev console, `apps/facilitator` (offline tests pass).
+- Pending: facilitator live tests (load, replay, failure, happy, budget, junk). Gas wallet `0xE349DACE04863f62ADaE4e0d70C0993DF2844793` has 0 ETH.
 
 ## Review of PRs #1 and #2 (on `a/buyer`)
 - Fixed: registry seed advertised a hand-written inference schema; reconcile compared all-time ledger with last 100 blocks; replay payments missing from the ledger; render buyer ran `npm run ping`; hygiene flagged public tx hashes.
@@ -29,6 +29,10 @@ Phase 3 (buyer agent, `apps/buyer`) built and tested. Phase 2 (registry) is with
 - Step 14: `catalog-search-a` (DummyJSON, 4000, :4029) and `-b` (Fake Store, 2500, :4031), category `product-search` (migration 5). Free text maps to `product_search` and runs through `runGeneric`.
 - Step 15: Workflow books form (`BooksForm.tsx`): pages 1-4, rating, per-call estimate; 4-page run done (42000 = estimate), reconcile 0.
 - Verified: Flipkart texts 422 with ledger + wallet unchanged; books text `done`; "find phone page 1" settled (b `failed_not_charged` x2, a paid), reconcile diff 0.
+
+## Deploy prep (branch `deploy/render-pages`)
+- Done: `render.yaml`, `docs/DEPLOY.md`, `npm run predeploy` (all PASS), `_redirects`. Not deployed.
+- Next: user creates Blueprint and types secrets.
 
 ## Blockers
 - Facilitator gas wallet unfunded.
