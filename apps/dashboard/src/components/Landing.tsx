@@ -70,7 +70,7 @@ export const Landing: React.FC = () => {
           <div className="lp-nav-links"><NavLinks /></div>
           <div className="lp-nav-right">
             <span className="network-chip"><span className="pulse-dot" />Base Sepolia · testnet</span>
-            <a href="#/dashboard" className="lp-btn-outline">Open dashboard</a>
+            <a href="#/login" className="lp-btn-outline">Log in</a>
           </div>
         </nav>
 
@@ -79,7 +79,7 @@ export const Landing: React.FC = () => {
           <h1 className="lp-h1">Agents pay per call.<br />Never for failures.</h1>
           <p className="lp-hero-sub">Price checked, signed, settled only on 2xx.</p>
           <div className="lp-cta-row">
-            <a href="#/dashboard" className="lp-btn-pill">Open dashboard</a>
+            <a href="#/login" className="lp-btn-pill">Log in</a>
             <a href="#/dashboard/run" className="lp-link">Run a real task <ArrowRight size={16} /></a>
           </div>
         </div>
@@ -208,7 +208,7 @@ export const Landing: React.FC = () => {
         <h2 className="lp-h2 lp-h2-xl">Send your agent its first 402.</h2>
         <p className="lp-body">USDC micropayments on Base Sepolia. No charge on failure, a receipt for every call.</p>
         <div className="lp-cta-row">
-          <a href="#/dashboard" className="lp-btn-pill">Open dashboard <ArrowRight size={18} /></a>
+          <a href="#/login" className="lp-btn-pill">Log in <ArrowRight size={18} /></a>
           <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="lp-btn-outline lp-btn-round"><Github size={18} /> View on GitHub</a>
         </div>
       </section>

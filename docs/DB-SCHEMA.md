@@ -57,7 +57,7 @@ Draft only; finalise when implementing. Money columns are `NUMERIC(78,0)` or TEX
 | id | TEXT PK | e.g. `fx-rate` |
 | seller_id | TEXT | |
 | name, description | TEXT | |
-| category | TEXT | CHECK in (`data`,`inference`,`scraping`) |
+| category | TEXT | CHECK in (`data`,`inference`,`scraping`,`product-search`) (migration 5) |
 | endpoint | TEXT | full URL incl. path |
 | method | TEXT | GET/POST |
 | price_units | NUMERIC(78,0) | > 0, ≤ 100000 |

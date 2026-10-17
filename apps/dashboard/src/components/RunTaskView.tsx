@@ -158,7 +158,6 @@ export const RunTaskView: React.FC = () => {
                     {run.generic.map((g, i) => (isProductResult(g.output) ? <ProductTable key={i} out={g.output} /> : null))}
                   </>
                 : <>
-                    {run.result?.source && <div id="run-source" className="stat-sub">Source: {run.result.source}</div>}
                     <BooksResult result={run.result} lang={lang} />
                   </>}
             </div>

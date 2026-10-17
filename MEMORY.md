@@ -21,3 +21,4 @@
 - `ledger_entries`/`payment_intents` created by buyer (migrations 2, 3, IF NOT EXISTS); registry owned by Teammate B.
 - Never enumerate `process.env` for `*_ADDRESS` (picks up `DBUS_SESSION_BUS_ADDRESS`). Do not `pkill -f` a pattern in your own shell command.
 - Node 25 on dev box; switch to Node 22 LTS on odd errors.
+- Never scrape retail sites (Flipkart, Amazon), bypass bot protection, or use stealth/proxies. Product search uses keyless demo catalogs only, every result labelled "demo catalog, not live marketplace listings". Supported sources live only in `apps/buyer/src/sources.ts`.

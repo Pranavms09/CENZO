@@ -1,6 +1,28 @@
 import React from 'react';
-import { Sun, Moon, Copy, Check, ExternalLink, LucideIcon } from 'lucide-react';
+import { Sun, Moon, Copy, Check, ExternalLink, LogOut, LucideIcon } from 'lucide-react';
 import { shortAddress, EXPLORER_ADDR_BASE } from '../utils/format';
+import { signOut, useSession } from '../auth';
+
+const SessionRow = () => {
+  const { session } = useSession();
+  if (!session) return null;
+  const label = session.kind === 'demo' ? 'Demo mode' : session.user.email ?? session.user.displayName ?? 'Signed in';
+  return (
+    <div className="wallet-row" title={label}>
+      <span className="wallet-label">{session.kind === 'demo' ? 'Session' : 'User'}</span>
+      <span className="session-label">{label}</span>
+      <button
+        id="sign-out-btn"
+        onClick={async () => { await signOut(); window.location.hash = '#/'; }}
+        className="copy-btn"
+        title="Sign out"
+        aria-label="Sign out"
+      >
+        <LogOut size={12} />
+      </button>
+    </div>
+  );
+};
 
 export interface NavItem<T extends string> {
   id: T;
@@ -73,6 +95,7 @@ export function Sidebar<T extends string>({ items, active, onSelect, theme, onTo
             {copied ? <Check size={12} color="var(--accent)" /> : <Copy size={12} />}
           </button>
         </div>
+        <SessionRow />
         <div className="sidebar-footer-row">
           <span className="network-chip" title="Active Chain: Base Sepolia Testnet · Facilitator x402.org">
             <span className="pulse-dot"></span>
