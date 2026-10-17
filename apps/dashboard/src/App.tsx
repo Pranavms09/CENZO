@@ -6,6 +6,7 @@ import { ReputationView } from './components/ReputationView';
 import { TaskView } from './components/TaskView';
 import { LiveTesterView } from './components/LiveTesterView';
 import { RunTaskView } from './components/RunTaskView';
+import { WorkflowView } from './components/WorkflowView';
 import { WalletChip } from './components/WalletChip';
 import { SHOW_SIMULATOR, BUYER_ADDRESS_FALLBACK, RUN_FINISHED_EVENT } from './config';
 
@@ -17,12 +18,13 @@ import {
 } from './mockData';
 import { LedgerRow, ServiceItem } from './types';
 import { formatUsdc } from './utils/format';
-import { Database, Shield, Bot, Play, Layers, Rocket } from 'lucide-react';
+import { Database, Shield, Bot, Play, Layers, Rocket, Workflow } from 'lucide-react';
 
-type Tab = 'run' | 'ledger' | 'registry' | 'reputation' | 'tasks' | 'tester';
+type Tab = 'workflow' | 'run' | 'ledger' | 'registry' | 'reputation' | 'tasks' | 'tester';
 
 const PAGE_COPY: Record<Tab, { title: string; subtitle: string }> = {
-  run: { title: 'Run Task', subtitle: 'Start a real budgeted task on the buyer agent and watch each paid call settle.' },
+  workflow: { title: 'Workflow', subtitle: 'Inputs, agents found, the buyer\'s pick, and every real payment as it happens.' },
+  run: { title: 'Quick Run', subtitle: 'Start a real budgeted task on the buyer agent and watch each paid call settle.' },
   ledger: { title: 'Payment Ledger', subtitle: 'Every x402 call the buyer agent made. Settled only on 2xx.' },
   registry: { title: 'Service Registry', subtitle: 'Paid endpoints agents can discover. Price, asset and payTo are verified before every payment.' },
   reputation: { title: 'Seller Reputation', subtitle: 'Computed from the ledger. Buyers route around sellers who fail, overcharge or return junk.' },
@@ -82,7 +84,7 @@ export const App: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<Tab>(() => {
     const tab = window.location.hash.split('/')[2];
-    return tab && tab in PAGE_COPY && (SHOW_SIMULATOR || tab !== 'tester') ? (tab as Tab) : 'run';
+    return tab && tab in PAGE_COPY && (SHOW_SIMULATOR || tab !== 'tester') ? (tab as Tab) : 'workflow';
   });
 
   // Application Data States
@@ -175,7 +177,8 @@ export const App: React.FC = () => {
   const servicesSeen = useMemo(() => new Set(ledger.map(r => r.service_id)).size, [ledger]);
 
   const navItems: NavItem<Tab>[] = [
-    { id: 'run', label: 'Run Task', icon: Rocket },
+    { id: 'workflow', label: 'Workflow', icon: Workflow },
+    { id: 'run', label: 'Quick Run', icon: Rocket },
     { id: 'ledger', label: 'Payment Ledger', icon: Layers, count: fromSummary ? summary.total_calls : ledger.length },
     { id: 'registry', label: 'Service Registry', icon: Database, count: services.length },
     { id: 'reputation', label: 'Reputation', icon: Shield, count: reputations.length },
@@ -318,6 +321,16 @@ export const App: React.FC = () => {
 
         {activeTab === 'tasks' && (
           <TaskView tasks={tasks} ledger={ledger} />
+        )}
+
+        {activeTab === 'workflow' && (
+          <WorkflowView
+            walletAddress={walletAddress}
+            onOpenLedger={() => {
+              setActiveTab('ledger');
+              window.history.replaceState(null, '', '#/dashboard/ledger');
+            }}
+          />
         )}
 
         {activeTab === 'run' && <RunTaskView />}

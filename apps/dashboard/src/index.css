@@ -1631,3 +1631,15 @@ a.btn-primary {
 
 .spin { animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Workflow pipeline diagram */
+.pipeline { display: flex; flex-direction: column; gap: 6px; overflow-x: auto; }
+.pipe-lane { padding: 8px 0; border-top: 1px solid var(--border-subtle); }
+.pipe-lane-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 0.82rem; }
+.pipe-note { white-space: normal; max-width: 760px; }
+.pipe-pulse { animation: pipe-pulse 1.2s ease-in-out infinite; }
+@keyframes pipe-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .pipe-pulse { animation: none; } }
+.wf-card { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px 16px; background: var(--bg-card); }
+.wf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+.wf-pick { background: var(--accent-soft); }

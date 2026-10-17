@@ -1,30 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { Play, ExternalLink, TriangleAlert } from 'lucide-react';
 import { formatUsdc, shortHash, EXPLORER_TX_BASE } from '../utils/format';
-import { BUYER_URL, RUN_FINISHED_EVENT } from '../config';
-
-// Buyer API run view (apps/buyer/src/server.ts `view`): units are integer base-unit strings.
-interface RunStep { service_name: string; status: string; units: string; tx_hash: string | null; reason: string | null }
-interface RunView {
-  run_id: string;
-  status: 'running' | 'done' | 'stopped_budget' | 'failed';
-  budget_units: string;
-  reserved_units: string;
-  spent_units: string;
-  steps: RunStep[];
-  explanation: string | null;
-  stop_reason: string | null;
-  result: any;
-}
+import { useBuyerRun, toUnits, resultSummary, type RunView } from '../hooks/useBuyerRun';
 
 const DEMO_SPEC = { pages: [1], sort: 'price_asc', limit: 1, currency: { base: 'GBP', quote: 'INR' }, summarize: { language: 'hi', per: 'all' } };
 const MAX_BUDGET_UNITS = 50_000n; // UI cap: 0.05 USDC
-
-/** "0.025" -> 25000n with string math; null if not a USDC amount with at most 6 decimals. */
-function toUnits(usdc: string): bigint | null {
-  const m = usdc.trim().match(/^(\d+)(?:\.(\d{0,6}))?$/);
-  return m ? BigInt(m[1]) * 1_000_000n + BigInt((m[2] || '').padEnd(6, '0')) : null;
-}
 
 const STEP_CHIP: Record<string, string> = {
   paid: 'paid', paid_output_rejected: 'paid_output_rejected', refused: 'refused',
@@ -39,61 +19,17 @@ export const RunTaskView: React.FC = () => {
   const [concurrency, setConcurrency] = useState(3);
   const [advanced, setAdvanced] = useState(false);
   const [taskText, setTaskText] = useState('Find the cheapest book on page 1, show its price in INR, and give me a Hindi summary.');
-  const [run, setRun] = useState<RunView | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [starting, setStarting] = useState(false);
-  const [stalled, setStalled] = useState(false);
-  const lastChange = useRef(Date.now());
+  const { run, error, starting, stalled, active, start: startRun } = useBuyerRun();
 
-  const active = starting || run?.status === 'running';
   const budgetUnits = toUnits(budget);
   const budgetError = budgetUnits === null ? 'Enter a USDC amount with at most 6 decimals, e.g. 0.025'
     : budgetUnits <= 0n || budgetUnits > MAX_BUDGET_UNITS ? 'Budget must be between 0.000001 and 0.05 USDC' : null;
 
-  // Poll the run every second until a terminal status, then tell the ledger and wallet to refresh.
-  useEffect(() => {
-    if (!run || run.status !== 'running') return;
-    const id = window.setInterval(async () => {
-      try {
-        const res = await fetch(`${BUYER_URL}/tasks/${encodeURIComponent(run.run_id)}`);
-        if (!res.ok) throw new Error(`GET /tasks: HTTP ${res.status}`);
-        const next: RunView = await res.json();
-        const changed = next.steps.length !== run.steps.length || next.spent_units !== run.spent_units || next.reserved_units !== run.reserved_units;
-        if (changed) lastChange.current = Date.now();
-        setStalled(next.status === 'running' && Date.now() - lastChange.current > 10_000);
-        setRun(next);
-        setError(null);
-        if (next.status !== 'running') window.dispatchEvent(new Event(RUN_FINISHED_EVENT));
-      } catch (e) {
-        setError(`Lost contact with the buyer: ${(e as Error).message}. Retrying…`);
-      }
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [run]);
-
-  const start = async () => {
+  const start = () => {
     if (budgetError || budgetUnits === null || active) return;
-    setStarting(true);
-    setError(null);
-    setRun(null);
-    setStalled(false);
-    try {
-      const body = advanced
-        ? { task: taskText, budget_units: budgetUnits.toString(), max_concurrency: concurrency }
-        : { spec: DEMO_SPEC, budget_units: budgetUnits.toString(), max_concurrency: concurrency };
-      const res = await fetch(`${BUYER_URL}/tasks`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-      let j: any = null;
-      try { j = await res.json(); } catch { /* non-JSON error body */ }
-      if (res.status === 429) throw new Error(`Rate limited (${j?.detail || j?.error || '429'}). Wait a minute and try again.`);
-      if (!res.ok) throw new Error(j?.detail || j?.error || `HTTP ${res.status}`);
-      lastChange.current = Date.now();
-      setRun({ run_id: j.run_id, status: 'running', budget_units: budgetUnits.toString(), reserved_units: '0', spent_units: '0', steps: [], explanation: null, stop_reason: null, result: null });
-    } catch (e) {
-      const msg = (e as Error).message;
-      setError(msg === 'Failed to fetch' ? `Cannot reach the buyer at ${BUYER_URL}. Is it running (npm run dev:all)?` : msg);
-    } finally {
-      setStarting(false);
-    }
+    startRun(advanced
+      ? { task: taskText, budget_units: budgetUnits.toString(), max_concurrency: concurrency }
+      : { spec: DEMO_SPEC, budget_units: budgetUnits.toString(), max_concurrency: concurrency });
   };
 
   const b = run ? BigInt(run.budget_units) : 0n;
@@ -103,8 +39,7 @@ export const RunTaskView: React.FC = () => {
   const pct = (x: bigint) => (b > 0n ? Number((x * 10_000n) / b) / 100 : 0);
   const steps = run?.steps.filter(s => s.status !== 'estimate') ?? [];
   const estimate = run?.steps.find(s => s.status === 'estimate');
-  const summary: string | null = run?.result?.summary_hi
-    ?? (Array.isArray(run?.result?.books) ? run!.result.books.map((x: any) => x?.summary_hi).filter(Boolean).join('\n\n') || null : null);
+  const summary = resultSummary(run?.result);
 
   return (
     <div className="live-runner-box">
