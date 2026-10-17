@@ -304,7 +304,10 @@ export const App: React.FC = () => {
           <RegistryView 
             services={services}
             onTriggerTest={(service) => {
-              setActiveTab('tester');
+              // Simulator hidden: send "Test Call" to the real Run Task page instead of a blank tab.
+              const tab: Tab = SHOW_SIMULATOR ? 'tester' : 'run';
+              setActiveTab(tab);
+              window.history.replaceState(null, '', `#/dashboard/${tab}`);
             }}
           />
         )}
