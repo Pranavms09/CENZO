@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Play, CheckCircle2, AlertCircle, ArrowRight, ShieldCheck, Terminal, ExternalLink } from 'lucide-react';
 import { ServiceItem, LedgerRow } from '../types';
 import { formatUsdc, EXPLORER_TX_BASE } from '../utils/format';
+import { SpecularButton } from './SpecularButton';
 
 interface LiveTesterViewProps {
   services: ServiceItem[];
@@ -100,15 +101,22 @@ export const LiveTesterView: React.FC<LiveTesterViewProps> = ({ services, buyerA
           </p>
         </div>
 
-        <button 
+        <SpecularButton 
           id="execute-test-btn"
           onClick={runPaymentSimulation} 
           disabled={isLoading}
-          className="btn-primary"
+          size="md"
+          radius={12}
+          tint="#10b981"
+          tintOpacity={0.15}
+          lineColor="#34d399"
+          baseColor="#07090c"
+          intensity={1.2}
+          glow={1.4}
         >
           <Play size={14} />
           {isLoading ? 'Executing 402 Handshake...' : 'Trigger Paid Call'}
-        </button>
+        </SpecularButton>
       </div>
 
       {/* Target Service Selector */}

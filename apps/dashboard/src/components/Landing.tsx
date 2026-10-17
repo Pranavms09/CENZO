@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowRight, Github, Wallet, ShieldCheck, Repeat, Ban, FileWarning, ExternalLink } from 'lucide-react';
 import { INITIAL_LEDGER } from '../mockData';
 import { formatUsdc, EXPLORER_TX_BASE } from '../utils/format';
+import { SpecularButton } from './SpecularButton';
 
 const REPO_URL = 'https://github.com/Pranavms09/Kurukshetra---The-Arena';
 
@@ -68,7 +69,9 @@ export const Landing: React.FC = () => {
           <div className="lp-nav-links"><NavLinks /></div>
           <div className="lp-nav-right">
             <span className="network-chip"><span className="pulse-dot" />Base Sepolia · testnet</span>
-            <a href="#/dashboard" className="lp-btn-outline">Open dashboard</a>
+            <SpecularButton href="#/dashboard" size="sm" radius={16} tint="#10b981" tintOpacity={0.08} lineColor="#34d399" baseColor="#181c22">
+              Open dashboard
+            </SpecularButton>
           </div>
         </nav>
 
@@ -77,7 +80,9 @@ export const Landing: React.FC = () => {
           <h1 className="lp-h1">Agents pay per call.<br />Never for failures.</h1>
           <p className="lp-hero-sub">Price checked, signed, settled only on 2xx.</p>
           <div className="lp-cta-row">
-            <a href="#/dashboard" className="lp-btn-pill">Open dashboard</a>
+            <SpecularButton href="#/dashboard" size="lg" radius={24} tint="#ffffff" tintOpacity={0.06} lineColor="#ffffff" baseColor="#334155" glow={1.2}>
+              Open dashboard
+            </SpecularButton>
             <a href="#/dashboard/tester" className="lp-link">Run the 402 testbench <ArrowRight size={16} /></a>
           </div>
         </div>
@@ -174,7 +179,9 @@ export const Landing: React.FC = () => {
             <span className="lp-tag">§04 — Ledger</span>
             <h2 className="lp-h2">Every call leaves a receipt.</h2>
             <p className="lp-body">Each payment links to BaseScan. Refusals and failures are logged with the reason.</p>
-            <a href="#/dashboard/ledger" className="lp-btn-outline">View live ledger</a>
+            <SpecularButton href="#/dashboard/ledger" size="md" radius={16} tint="#10b981" tintOpacity={0.08} lineColor="#34d399" baseColor="#181c22">
+              View live ledger
+            </SpecularButton>
             <span className="lp-live"><span className="pulse-dot" />Sample data · Base Sepolia</span>
           </div>
         </div>
@@ -206,8 +213,12 @@ export const Landing: React.FC = () => {
         <h2 className="lp-h2 lp-h2-xl">Send your agent its first 402.</h2>
         <p className="lp-body">USDC micropayments on Base Sepolia. No charge on failure, a receipt for every call.</p>
         <div className="lp-cta-row">
-          <a href="#/dashboard" className="lp-btn-pill">Open dashboard <ArrowRight size={18} /></a>
-          <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="lp-btn-outline lp-btn-round"><Github size={18} /> View on GitHub</a>
+          <SpecularButton href="#/dashboard" size="lg" radius={24} tint="#ffffff" tintOpacity={0.08} lineColor="#34d399" baseColor="#1e293b" glow={1.2}>
+            Open dashboard <ArrowRight size={18} />
+          </SpecularButton>
+          <SpecularButton href={REPO_URL} target="_blank" rel="noopener noreferrer" size="lg" radius={24} tint="#ffffff" tintOpacity={0.04} lineColor="#ffffff" baseColor="#12151a">
+            <Github size={18} /> View on GitHub
+          </SpecularButton>
         </div>
       </section>
 

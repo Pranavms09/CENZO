@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Search, Code2, Globe, Tag, ChevronDown, ChevronUp, Copy, Check } from 'lucide-react';
 import { ServiceItem } from '../types';
 import { formatUsdc, shortAddress, EXPLORER_ADDR_BASE } from '../utils/format';
+import { SpecularButton } from './SpecularButton';
 
 interface RegistryViewProps {
   services: ServiceItem[];
@@ -187,15 +188,20 @@ export const RegistryView: React.FC<RegistryViewProps> = ({ services, onTriggerT
                     </button>
 
                     {onTriggerTest && (
-                      <button 
+                      <SpecularButton 
                         id={`test-service-btn-${service.id}`}
                         onClick={() => onTriggerTest(service)}
-                        className="btn-primary"
-                        style={{ padding: '6px 12px', fontSize: '0.78rem' }}
+                        size="sm"
+                        radius={10}
+                        tint="#10b981"
+                        tintOpacity={0.12}
+                        lineColor="#34d399"
+                        baseColor="#12151a"
+                        glow={1.1}
                       >
                         <Globe size={13} />
                         Test Call
-                      </button>
+                      </SpecularButton>
                     )}
                   </div>
 
