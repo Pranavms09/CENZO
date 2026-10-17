@@ -30,7 +30,7 @@ export type Reliability = {
 };
 export type Verdict = "pick" | "eligible" | "excluded";
 export type ComparedCandidate = {
-  name: string; service_id: string; price_units: string; why: string;
+  name: string; service_id: string; price_units: string; why: string; description: string;
   probe: Probe; reliability: Reliability; verdict: Verdict; reason: string | null;
 };
 export type ComparedStep = { candidates: ComparedCandidate[]; pick: string | null; pick_price_units: string };
@@ -164,7 +164,7 @@ export async function compareSteps(plan: PlannedStep[], inputs: Record<string, u
       pick: pick?.name ?? null,
       pick_price_units: pick?.price_units ?? "0",
       candidates: p.listings.map((l, j) => ({
-        name: l.name, service_id: l.id, price_units: l.price_units, why: p.candidates[j]?.why ?? "",
+        name: l.name, service_id: l.id, price_units: l.price_units, why: p.candidates[j]?.why ?? "", description: l.description ?? "",
         probe: probes[i][j], reliability: hist.get(l.id) ?? EMPTY,
         verdict: reasons[j] ? "excluded" : l === pick ? "pick" : "eligible",
         reason: reasons[j],

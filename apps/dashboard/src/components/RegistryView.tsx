@@ -48,7 +48,7 @@ export const RegistryView: React.FC<RegistryViewProps> = ({ services, onTriggerT
       <div className="filter-bar">
         <div className="filter-group">
           {/* Category Tabs */}
-          {['all', 'data', 'scraping', 'inference'].map(cat => (
+          {['all', 'data', 'scraping', 'inference', 'product-search'].map(cat => (
             <button
               key={cat}
               id={`cat-filter-${cat}`}

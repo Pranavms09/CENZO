@@ -24,7 +24,7 @@ export interface ServiceItem {
   seller_id: string;
   name: string;
   description: string;
-  category: 'data' | 'inference' | 'scraping';
+  category: 'data' | 'inference' | 'scraping' | 'product-search';
   endpoint: string;
   method: 'GET' | 'POST';
   price_units: string;

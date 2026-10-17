@@ -8,6 +8,7 @@ import { PipelineDiagram, type PlannedLane } from './PipelineDiagram';
 import { LangToggle, BooksResult, STOCK_TEXT, type Lang } from './ResultView';
 import { StepFields, Readable, taskTypes, typeFor, exampleInput } from './StepFields';
 import { PlanCompare, savings, type ComparedPlanStep } from './PlanCompare';
+import { ProductTable, isProductResult } from './Capabilities';
 
 const REGISTRY_URL: string | undefined = import.meta.env.VITE_API_BASE_URL;
 const MAX_BUDGET_UNITS = 50_000n; // UI cap: 0.05 USDC
@@ -45,6 +46,11 @@ const TEMPLATES: Template[] = [
     id: 'stocks', label: 'Stock screen + INR', budget: '0.025', steps: [
       { capability: 'data', input: '{"max_price_usd":50,"limit":5}' },
       { capability: 'data', input: '{"base":"USD","quote":"INR"}' },
+    ],
+  },
+  {
+    id: 'products', label: 'Product search', budget: '0.025', steps: [
+      { capability: 'product-search', input: '{"query":"phone","page":1,"page_size":5,"sort":"price_asc"}' },
     ],
   },
   {
@@ -358,6 +364,7 @@ export const WorkflowView: React.FC<{ walletAddress: string | null; onOpenLedger
               </div>
             )}
             {run.stop_reason && <p className="explanation-box">{run.stop_reason}</p>}
+            {run.generic && run.explanation && <p id="wf-explanation" className="explanation-box">{run.explanation}</p>}
             {terminal && (
               <div style={{ marginTop: '12px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', justifyContent: 'space-between', flexWrap: 'wrap' }}>
@@ -372,7 +379,7 @@ export const WorkflowView: React.FC<{ walletAddress: string | null; onOpenLedger
                 })()}
                 {run.generic
                   ? <div id="wf-result" style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '8px' }}>
-                      {run.generic.map((g, i) => (g.output && !(Array.isArray((g.output as any).stocks)) ? (
+                      {run.generic.map((g, i) => (isProductResult(g.output) ? <ProductTable key={i} out={g.output} /> : g.output && !(Array.isArray((g.output as any).stocks)) ? (
                         <div key={i} className="wf-card"><strong>{i + 1}. {g.chosen}</strong><div style={{ marginTop: '6px' }}><Readable value={g.output} /></div></div>
                       ) : null))}
                     </div>

@@ -345,8 +345,8 @@
     "description": "Unit conversion (length, mass, volume, temperature), rounded to 4 decimals",
     "created_at": "2026-10-17T00:50:55.118Z",
     "reputation": {
-      "calls": 9,
-      "success_rate": 0.8889,
+      "calls": 11,
+      "success_rate": 0.8182,
       "median_latency_ms": 2015
     }
   },
@@ -413,9 +413,9 @@
     "description": "Latest ECB reference exchange rate for one currency pair (Frankfurter)",
     "created_at": "2026-10-16T17:02:38.070Z",
     "reputation": {
-      "calls": 43,
-      "success_rate": 0.8605,
-      "median_latency_ms": 2757
+      "calls": 49,
+      "success_rate": 0.8776,
+      "median_latency_ms": 2768
     }
   },
   {
@@ -529,9 +529,9 @@
     "description": "Scrape one books.toscrape.com catalogue page (20 books: title, price, rating, availability)",
     "created_at": "2026-10-16T17:02:38.106Z",
     "reputation": {
-      "calls": 69,
-      "success_rate": 0.6667,
-      "median_latency_ms": 6716
+      "calls": 75,
+      "success_rate": 0.68,
+      "median_latency_ms": 5259
     }
   },
   {
@@ -618,9 +618,9 @@
     "description": "Text statistics: words, sentences, unique words, reading time and top keywords (deterministic, no model)",
     "created_at": "2026-10-17T00:50:55.146Z",
     "reputation": {
-      "calls": 10,
-      "success_rate": 0.8,
-      "median_latency_ms": 2089
+      "calls": 11,
+      "success_rate": 0.8182,
+      "median_latency_ms": 1996
     }
   },
   {
@@ -698,9 +698,311 @@
     "description": "Summarise up to 2 texts in Hindi (Google Gemini)",
     "created_at": "2026-10-16T17:02:38.132Z",
     "reputation": {
-      "calls": 32,
-      "success_rate": 0.5938,
-      "median_latency_ms": 2675
+      "calls": 37,
+      "success_rate": 0.6486,
+      "median_latency_ms": 3123
+    }
+  },
+  {
+    "id": "d1d25fc8-a915-4693-b1ac-ad487ce3152b",
+    "name": "catalog-search-b",
+    "category": "product-search",
+    "endpoint_url": "http://localhost:4031/search",
+    "method": "POST",
+    "price_units": "2500",
+    "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "network": "eip155:84532",
+    "pay_to": "0xbcf2CbfC79dc8e18081F9ddb70FE68D5A9c76958",
+    "input_schema": {
+      "type": "object",
+      "required": [
+        "query",
+        "page",
+        "page_size",
+        "sort"
+      ],
+      "properties": {
+        "page": {
+          "type": "integer",
+          "maximum": 5,
+          "minimum": 1
+        },
+        "sort": {
+          "enum": [
+            "price_asc",
+            "price_desc",
+            "relevance"
+          ]
+        },
+        "query": {
+          "type": "string",
+          "maxLength": 60,
+          "minLength": 1
+        },
+        "max_price": {
+          "type": "number",
+          "maximum": 1000000,
+          "exclusiveMinimum": 0
+        },
+        "page_size": {
+          "type": "integer",
+          "maximum": 10,
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "output_schema": {
+      "type": "object",
+      "required": [
+        "source",
+        "as_of",
+        "label",
+        "query",
+        "page",
+        "page_size",
+        "total_matches",
+        "catalog_size",
+        "items"
+      ],
+      "properties": {
+        "page": {
+          "type": "integer"
+        },
+        "as_of": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "title",
+              "price",
+              "currency",
+              "rating",
+              "thumbnail"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "brand": {
+                "type": "string"
+              },
+              "price": {
+                "type": "number",
+                "minimum": 0
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "rating": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "category": {
+                "type": "string"
+              },
+              "currency": {
+                "type": "string"
+              },
+              "thumbnail": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "maxItems": 10,
+          "minItems": 1
+        },
+        "label": {
+          "const": "demo catalog, not live marketplace listings"
+        },
+        "query": {
+          "type": "string"
+        },
+        "source": {
+          "const": "fakestoreapi.com"
+        },
+        "page_size": {
+          "type": "integer"
+        },
+        "catalog_size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "total_matches": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "description": "Product search over the Fake Store API demo catalog (20 products: clothing, jewelery, electronics; no brand). Demo data, not a live marketplace.",
+    "created_at": "2026-10-17T03:50:48.250Z",
+    "reputation": {
+      "calls": 0,
+      "success_rate": null,
+      "median_latency_ms": null
+    }
+  },
+  {
+    "id": "bf1252ef-0a17-4632-963f-0894b9ebb44a",
+    "name": "catalog-search-a",
+    "category": "product-search",
+    "endpoint_url": "http://localhost:4029/search",
+    "method": "POST",
+    "price_units": "4000",
+    "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "network": "eip155:84532",
+    "pay_to": "0xbcf2CbfC79dc8e18081F9ddb70FE68D5A9c76958",
+    "input_schema": {
+      "type": "object",
+      "required": [
+        "query",
+        "page",
+        "page_size",
+        "sort"
+      ],
+      "properties": {
+        "page": {
+          "type": "integer",
+          "maximum": 5,
+          "minimum": 1
+        },
+        "sort": {
+          "enum": [
+            "price_asc",
+            "price_desc",
+            "relevance"
+          ]
+        },
+        "query": {
+          "type": "string",
+          "maxLength": 60,
+          "minLength": 1
+        },
+        "max_price": {
+          "type": "number",
+          "maximum": 1000000,
+          "exclusiveMinimum": 0
+        },
+        "page_size": {
+          "type": "integer",
+          "maximum": 10,
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "output_schema": {
+      "type": "object",
+      "required": [
+        "source",
+        "as_of",
+        "label",
+        "query",
+        "page",
+        "page_size",
+        "total_matches",
+        "catalog_size",
+        "items"
+      ],
+      "properties": {
+        "page": {
+          "type": "integer"
+        },
+        "as_of": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "title",
+              "price",
+              "currency",
+              "rating",
+              "thumbnail"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "brand": {
+                "type": "string"
+              },
+              "price": {
+                "type": "number",
+                "minimum": 0
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "rating": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "category": {
+                "type": "string"
+              },
+              "currency": {
+                "type": "string"
+              },
+              "thumbnail": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "maxItems": 10,
+          "minItems": 1
+        },
+        "label": {
+          "const": "demo catalog, not live marketplace listings"
+        },
+        "query": {
+          "type": "string"
+        },
+        "source": {
+          "const": "dummyjson.com"
+        },
+        "page_size": {
+          "type": "integer"
+        },
+        "catalog_size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "total_matches": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "description": "Product search over the DummyJSON demo catalog (194 products, 24 categories; brand and category per item). Demo data, not a live marketplace.",
+    "created_at": "2026-10-17T03:50:48.231Z",
+    "reputation": {
+      "calls": 0,
+      "success_rate": null,
+      "median_latency_ms": null
     }
   }
 ]
