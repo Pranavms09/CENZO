@@ -25,7 +25,7 @@ services:
       - key: DATABASE_URL
         fromDatabase: { name: agent-db, property: connectionString }
       - key: CORS_ORIGINS
-        sync: false # dashboard origin, e.g. https://<project>.pages.dev
+        value: "*"
 
   # Three sellers: same build and start command, SELLER_ID differs. Each gets only its own wallet address
   # (payTo); sellers never sign, so no seller private key is deployed. FACILITATOR_URL unset = https://x402.org/facilitator;
@@ -102,9 +102,9 @@ services:
       - key: BUYER_PRIVATE_KEY
         sync: false
       - key: REGISTRY_URL
-        sync: false # https://<agent-registry>.onrender.com
+        value: "https://agent-registry-5vaq.onrender.com"
       - key: CORS_ORIGINS
-        sync: false # dashboard origin
+        value: "*"
       - key: GEMINI_API_KEY
         sync: false # free-text task parsing; without it POST /tasks needs a structured spec
       - key: ENABLE_DEV_CONSOLE

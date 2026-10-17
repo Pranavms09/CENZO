@@ -34,7 +34,7 @@ const MAX_RUNS = intEnv("MAX_CONCURRENT_RUNS", 3);
 const RATE_PER_MIN = intEnv("TASKS_PER_IP_PER_MIN", 5);
 const MAX_CONCURRENCY = 10;
 const PORT = Number(process.env.PORT ?? 4030);
-const CORS = (process.env.CORS_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+const CORS = (process.env.CORS_ORIGINS ?? "*").split(",").map((s) => s.trim()).filter(Boolean);
 
 const account = privateKeyToAccount(requireEnv("BUYER_PRIVATE_KEY") as Hex);
 const client = new x402Client();
@@ -55,11 +55,16 @@ app.set("trust proxy", 1); // Render sits behind one proxy; req.ip is the client
 app.use(express.json({ limit: "16kb" }));
 app.use((req, res, next) => {
   const o = req.header("origin");
-  if (o && CORS.includes(o)) {
+  if (CORS.includes("*") || !process.env.CORS_ORIGINS) {
+    res.setHeader("Access-Control-Allow-Origin", o ?? "*");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "content-type, authorization");
+    if (o) res.setHeader("Vary", "Origin");
+  } else if (o && CORS.includes(o)) {
     res.setHeader("Access-Control-Allow-Origin", o);
     res.setHeader("Vary", "Origin");
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-    res.setHeader("Access-Control-Allow-Headers", "content-type");
+    res.setHeader("Access-Control-Allow-Headers", "content-type, authorization");
   }
   if (req.method === "OPTIONS") return res.status(204).end();
   next();
