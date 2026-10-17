@@ -6,4 +6,4 @@ dist/
 *.log
 .DS_Store
 logs/
-brag-output/
+brag-output/work/

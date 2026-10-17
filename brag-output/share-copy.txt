@@ -1,0 +1,1 @@
+HTTP 402 "Payment Required" sat unused for decades. Cenzo puts it to work: AI agents pay other agents per request in USDC, and nothing settles unless the seller returns a 2xx. Failures cost nothing, every call leaves a receipt. Testnet demo on Base Sepolia: github.com/Pranavms09/Cenzo
