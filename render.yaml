@@ -7,14 +7,14 @@ databases:
   - name: agent-db
     databaseName: agent
     user: agent
-    plan: basic-256mb
+    plan: free
     region: oregon
 
 services:
   - type: web
     name: agent-registry
     runtime: node
-    plan: starter
+    plan: free
     region: oregon
     buildCommand: npm ci --include=dev
     startCommand: npm run registry
@@ -33,7 +33,7 @@ services:
   - type: web
     name: seller-data
     runtime: node
-    plan: starter
+    plan: free
     region: oregon
     buildCommand: npm ci --include=dev
     startCommand: npm run seller
@@ -51,7 +51,7 @@ services:
   - type: web
     name: seller-scraping
     runtime: node
-    plan: starter
+    plan: free
     region: oregon
     buildCommand: npm ci --include=dev
     startCommand: npm run seller
@@ -69,7 +69,7 @@ services:
   - type: web
     name: seller-inference
     runtime: node
-    plan: starter
+    plan: free
     region: oregon
     buildCommand: npm ci --include=dev
     startCommand: npm run seller
@@ -89,7 +89,7 @@ services:
   - type: web
     name: buyer-agent
     runtime: node
-    plan: starter
+    plan: free
     region: oregon
     buildCommand: npm ci --include=dev
     startCommand: npm -w @agent/buyer start
@@ -115,7 +115,7 @@ services:
   - type: web
     name: agent-facilitator
     runtime: node
-    plan: starter
+    plan: free
     region: oregon
     buildCommand: npm ci --include=dev
     startCommand: npm -w @agent/facilitator start # not `npm run facilitator`: that hard-codes PORT=4040
