@@ -1,155 +1,129 @@
-# Render Blueprint for Cenzo Autonomous Agent Economy
-# Deploy with: Render Dashboard -> Blueprints -> Connect Repository
-version: "1"
+# Render Blueprint (Dashboard -> Blueprints -> New -> connect repo). Base Sepolia only.
+# No secret values here: every key, address and origin is `sync: false` and entered in the dashboard.
+# Env per service and post-deploy checks: docs/DEPLOY.md.
+# Build installs devDependencies because tsx (root devDependency) runs the TypeScript at runtime.
 
 databases:
   - name: agent-db
     databaseName: agent
     user: agent
-    plan: starter
+    plan: basic-256mb
     region: oregon
 
 services:
-  # 1. Registry API
   - type: web
     name: agent-registry
-    env: node
+    runtime: node
     plan: starter
     region: oregon
-    buildCommand: npm install
+    buildCommand: npm ci --include=dev
     startCommand: npm run registry
     healthCheckPath: /health
     envVars:
+      - key: NODE_VERSION
+        value: "22"
       - key: DATABASE_URL
-        fromDatabase:
-          name: agent-db
-          property: connectionString
-      - key: NETWORK
-        value: eip155:84532
-      - key: CHAIN_ID
-        value: "84532"
-      - key: RPC_URL
-        value: https://sepolia.base.org
-      - key: FACILITATOR_URL
-        value: https://x402.org/facilitator
+        fromDatabase: { name: agent-db, property: connectionString }
       - key: CORS_ORIGINS
-        value: "*"
+        sync: false # dashboard origin, e.g. https://<project>.pages.dev
 
-  # 2. Seller - Market Data (ECB FX Rates)
+  # Three sellers: same build and start command, SELLER_ID differs. Each gets only its own wallet address
+  # (payTo); sellers never sign, so no seller private key is deployed. FACILITATOR_URL unset = https://x402.org/facilitator;
+  # to use agent-facilitator, add FACILITATOR_URL in the dashboard (delete it again to fall back).
   - type: web
     name: seller-data
-    env: node
+    runtime: node
     plan: starter
     region: oregon
-    buildCommand: npm install
+    buildCommand: npm ci --include=dev
     startCommand: npm run seller
     healthCheckPath: /health
     envVars:
+      - key: NODE_VERSION
+        value: "22"
       - key: SELLER_ID
         value: data
       - key: DATABASE_URL
-        fromDatabase:
-          name: agent-db
-          property: connectionString
-      - key: NETWORK
-        value: eip155:84532
-      - key: CHAIN_ID
-        value: "84532"
-      - key: RPC_URL
-        value: https://sepolia.base.org
-      - key: FACILITATOR_URL
-        value: https://x402.org/facilitator
+        fromDatabase: { name: agent-db, property: connectionString }
       - key: SELLER_DATA_ADDRESS
         sync: false
 
-  # 3. Seller - Scraping (Books Catalog)
   - type: web
     name: seller-scraping
-    env: node
+    runtime: node
     plan: starter
     region: oregon
-    buildCommand: npm install
+    buildCommand: npm ci --include=dev
     startCommand: npm run seller
     healthCheckPath: /health
     envVars:
+      - key: NODE_VERSION
+        value: "22"
       - key: SELLER_ID
         value: scraping
       - key: DATABASE_URL
-        fromDatabase:
-          name: agent-db
-          property: connectionString
-      - key: NETWORK
-        value: eip155:84532
-      - key: CHAIN_ID
-        value: "84532"
-      - key: RPC_URL
-        value: https://sepolia.base.org
-      - key: FACILITATOR_URL
-        value: https://x402.org/facilitator
+        fromDatabase: { name: agent-db, property: connectionString }
       - key: SELLER_SCRAPING_ADDRESS
         sync: false
 
-  # 4. Seller - Neural Inference (Gemini 2.5 Flash)
   - type: web
     name: seller-inference
-    env: node
+    runtime: node
     plan: starter
     region: oregon
-    buildCommand: npm install
+    buildCommand: npm ci --include=dev
     startCommand: npm run seller
     healthCheckPath: /health
     envVars:
+      - key: NODE_VERSION
+        value: "22"
       - key: SELLER_ID
         value: inference
       - key: DATABASE_URL
-        fromDatabase:
-          name: agent-db
-          property: connectionString
-      - key: NETWORK
-        value: eip155:84532
-      - key: CHAIN_ID
-        value: "84532"
-      - key: RPC_URL
-        value: https://sepolia.base.org
-      - key: FACILITATOR_URL
-        value: https://x402.org/facilitator
-      - key: GEMINI_MODEL
-        value: gemini-2.5-flash
-      - key: GEMINI_API_KEY
-        sync: false
+        fromDatabase: { name: agent-db, property: connectionString }
       - key: SELLER_INFERENCE_ADDRESS
         sync: false
+      - key: GEMINI_API_KEY
+        sync: false
 
-  # 5. Buyer Service / Agent API (apps/buyer/src/server.ts)
   - type: web
     name: buyer-agent
-    env: node
+    runtime: node
     plan: starter
     region: oregon
-    buildCommand: npm install
+    buildCommand: npm ci --include=dev
     startCommand: npm -w @agent/buyer start
     healthCheckPath: /health
     envVars:
+      - key: NODE_VERSION
+        value: "22"
       - key: DATABASE_URL
-        fromDatabase:
-          name: agent-db
-          property: connectionString
-      - key: NETWORK
-        value: eip155:84532
-      - key: CHAIN_ID
-        value: "84532"
-      - key: RPC_URL
-        value: https://sepolia.base.org
+        fromDatabase: { name: agent-db, property: connectionString }
+      - key: BUYER_PRIVATE_KEY
+        sync: false
       - key: REGISTRY_URL
         sync: false # https://<agent-registry>.onrender.com
       - key: CORS_ORIGINS
-        sync: false # dashboard origin, e.g. https://<project>.pages.dev
-      - key: BUYER_PRIVATE_KEY
-        sync: false
+        sync: false # dashboard origin
       - key: GEMINI_API_KEY
-        sync: false # task parsing; without it POST /tasks needs a structured spec
-      - key: MAX_TASK_BUDGET_UNITS
-        value: "200000"
+        sync: false # free-text task parsing; without it POST /tasks needs a structured spec
       - key: ENABLE_DEV_CONSOLE
-        value: "0"
+        value: "0" # also off by default when RENDER is set
 
+  # Optional: own facilitator. Delete this block to use https://x402.org/facilitator only.
+  # Its gas wallet (FACILITATOR_PRIVATE_KEY) needs Base Sepolia ETH.
+  - type: web
+    name: agent-facilitator
+    runtime: node
+    plan: starter
+    region: oregon
+    buildCommand: npm ci --include=dev
+    startCommand: npm -w @agent/facilitator start # not `npm run facilitator`: that hard-codes PORT=4040
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: FACILITATOR_PRIVATE_KEY
+        sync: false
+      - key: FACILITATOR_PAYTO_ALLOWLIST
+        sync: false # comma-separated seller payTo addresses

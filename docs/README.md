@@ -19,6 +19,7 @@ Docs for the pay-per-call agent marketplace (x402 v2, Base Sepolia). Project ove
 | [DESIGN.md](DESIGN.md) | Adding a service, changing error codes, buyer modules |
 | [BUYER.md](BUYER.md) | Buyer API, money rules, outcomes, tests |
 | [STANDARD-CLIENT.md](STANDARD-CLIENT.md) | Paying the official x402 example seller |
+| [DEPLOY.md](DEPLOY.md) | Render + Cloudflare Pages deploy, env per service, post-deploy checks |
 | [FACILITATOR.md](FACILITATOR.md) | Self-hosted facilitator, switching sellers to it |
 | [DB-SCHEMA.md](DB-SCHEMA.md) | Adding a migration or table |
 | [SECURITY.md](SECURITY.md) | Keys, scanning, replay, settlement order, deploy |

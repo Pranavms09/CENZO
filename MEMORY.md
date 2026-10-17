@@ -12,7 +12,7 @@
 - Replay: claim (sig hash + EIP-3009 nonce) inserted before x402 middleware; claim never released.
 - Sellers: one codebase, `apps/seller/src/services/*`; local ports data 4021, scraping 4022, inference 4023. Postgres on host port 5433.
 - Buyer (built, [docs/BUYER.md](docs/BUYER.md)): LLM only parses tasks; spending is deterministic. Budget reserve is synchronous. Intent row before paying; unclear outcomes resolved via USDC `authorizationState` and `AuthorizationUsed` (topic0 `0x98de5035...`).
-- Deploy (planned): Render Blueprint backend, Cloudflare Pages frontend (`VITE_API_BASE_URL` only). No AWS.
+- Deploy: `render.yaml` + Pages, [docs/DEPLOY.md](docs/DEPLOY.md); gate `npm run predeploy`. Frontend: `VITE_API_BASE_URL`, `VITE_BUYER_API_URL`. No AWS.
 
 ## Constraints and pitfalls
 - Run scripts from repo root: `dotenv/config` reads `.env` from cwd.
