@@ -1,0 +1,226 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - link "Cenzo" [ref=e5] [cursor=pointer]:
+      - /url: "#/"
+    - navigation "Dashboard sections" [ref=e8]:
+      - button "Workflow" [ref=e9] [cursor=pointer]
+      - button "Quick Run" [ref=e15] [cursor=pointer]
+      - button "Payment Ledger 180" [ref=e412] [cursor=pointer]:
+        - generic [ref=e27]: Payment Ledger
+        - generic [ref=e28]: "180"
+      - button "Service Registry 4" [ref=e29] [cursor=pointer]:
+        - generic [ref=e34]: Service Registry
+        - generic [ref=e35]: "4"
+      - button "Reputation 4" [ref=e36] [cursor=pointer]:
+        - generic [ref=e39]: Reputation
+        - generic [ref=e40]: "4"
+      - button "Task Inspector 2" [ref=e41] [cursor=pointer]:
+        - generic [ref=e45]: Task Inspector
+        - generic [ref=e46]: "2"
+    - generic [ref=e47]:
+      - generic "Buyer wallet" [ref=e48]:
+        - generic [ref=e49]: Buyer
+        - link "0xB32d…f458" [ref=e165] [cursor=pointer]:
+          - /url: https://sepolia.basescan.org/address/0xB32d4bd22916b2343125c2de61C3C6cF2e07f458
+        - button "Copy Buyer Address" [ref=e55] [cursor=pointer]
+      - generic [ref=e59]:
+        - 'generic "Active Chain: Base Sepolia Testnet · Facilitator x402.org" [ref=e60]': Base Sepolia · 84532
+        - button "Toggle Theme" [ref=e62] [cursor=pointer]
+  - main [ref=e69]:
+    - generic [ref=e70]:
+      - generic [ref=e71]:
+        - heading "Workflow" [level=1] [ref=e72]
+        - generic "updated 7:10:23 AM" [ref=e413]:
+          - generic [ref=e167]: Wallet
+          - link "0xB32d…f458" [ref=e168] [cursor=pointer]:
+            - /url: https://sepolia.basescan.org/address/0xB32d4bd22916b2343125c2de61C3C6cF2e07f458
+          - generic [aria-hidden] [ref=e173]: ·
+          - generic [ref=e174]: 19.440500 USDC
+          - button "Refresh balance" [ref=e175] [cursor=pointer]
+      - paragraph [ref=e74]: Inputs, agents found, the buyer's pick, and every real payment as it happens.
+    - generic [ref=e75]:
+      - region "Stage A inputs" [ref=e76]:
+        - heading "A · Build the task" [level=2] [ref=e77]
+        - generic [ref=e78]:
+          - button "Book research (original)" [active] [ref=e79] [cursor=pointer]
+          - button "Unit + currency check" [ref=e80] [cursor=pointer]
+          - button "Stock screen + INR" [ref=e81] [cursor=pointer]
+          - button "Text insight + conversion" [ref=e82] [cursor=pointer]
+        - generic [ref=e414]: "Runs the original books pipeline (POST /tasks): the summary input is built at run time from the scraped book."
+        - generic [ref=e83]:
+          - generic [ref=e84]:
+            - generic [ref=e85]:
+              - strong [ref=e86]: "1."
+              - combobox "Step 1 task type" [disabled] [ref=e87]:
+                - 'option "Affordable + steady growth screen over 25 liquid US tickers: 1y return, annualised volatility, max drawdown"'
+                - 'option "Text statistics: words, sentences, unique words, reading time and top keywords"'
+                - option "Unit conversion"
+                - option "Summarise up to 2 texts in Hindi"
+                - option "Scrape one books.toscrape.com catalogue page" [selected]
+                - option "Latest ECB reference exchange rate for one currency pair"
+              - generic [ref=e88]: "scraping · sellers: books-page"
+            - generic [ref=e415]:
+              - generic [ref=e416]: Catalogue page
+              - textbox [disabled] [ref=e417]: "1"
+          - generic [ref=e93]:
+            - generic [ref=e94]:
+              - strong [ref=e95]: "2."
+              - combobox "Step 2 task type" [disabled] [ref=e96]:
+                - 'option "Affordable + steady growth screen over 25 liquid US tickers: 1y return, annualised volatility, max drawdown"'
+                - 'option "Text statistics: words, sentences, unique words, reading time and top keywords"'
+                - option "Unit conversion"
+                - option "Summarise up to 2 texts in Hindi"
+                - option "Scrape one books.toscrape.com catalogue page"
+                - option "Latest ECB reference exchange rate for one currency pair" [selected]
+              - generic [ref=e97]: "data · sellers: fx-rate"
+            - generic [ref=e191]:
+              - generic [ref=e418]:
+                - generic [ref=e419]: From currency
+                - textbox [disabled] [ref=e420]: GBP
+              - generic [ref=e421]:
+                - generic [ref=e422]: To currency
+                - textbox [disabled] [ref=e423]: INR
+          - generic [ref=e102]:
+            - generic [ref=e103]:
+              - strong [ref=e104]: "3."
+              - combobox "Step 3 task type" [disabled] [ref=e105]:
+                - 'option "Affordable + steady growth screen over 25 liquid US tickers: 1y return, annualised volatility, max drawdown"'
+                - 'option "Text statistics: words, sentences, unique words, reading time and top keywords"'
+                - option "Unit conversion"
+                - option "Summarise up to 2 texts in Hindi" [selected]
+                - option "Scrape one books.toscrape.com catalogue page"
+                - option "Latest ECB reference exchange rate for one currency pair"
+              - generic [ref=e106]: "inference · sellers: summarize-hi"
+            - generic [ref=e424]:
+              - generic [ref=e425]: Texts (one per line)
+              - textbox [disabled] [ref=e426]: Filled at run time from the scraped book (title, price, rating).
+        - generic [ref=e111]:
+          - generic [ref=e112]:
+            - generic [ref=e113]: Budget (USDC, max 0.05)
+            - textbox "Budget (USDC, max 0.05) 25000 base units" [ref=e427]: "0.025"
+            - text: 25000 base units
+          - generic [ref=e115]:
+            - generic [ref=e116]: max_concurrency
+            - 'combobox "max_concurrency Paid calls in flight at once. It does not add agents: there is one agent per step (3 here)." [ref=e117]':
+              - option "1"
+              - option "2"
+              - option "3"
+              - option "4"
+              - option "5" [selected]
+            - generic [ref=e118]: "Paid calls in flight at once. It does not add agents: there is one agent per step (3 here)."
+      - region "Stage B agents and estimate" [ref=e119]:
+        - generic [ref=e120]:
+          - heading "B · Find agents and estimate" [level=2] [ref=e121]
+          - button "Find agents" [ref=e428] [cursor=pointer]
+        - generic [ref=e126]:
+          - button "Approve and run with this plan" [disabled] [ref=e429]
+          - generic [ref=e130]: Real payment on Base Sepolia testnet USDC. POST /tasks
+      - region "Stage C live pipeline" [ref=e131]:
+        - generic [ref=e132]:
+          - heading "C · Live payment pipeline" [level=2] [ref=e133]
+          - generic [ref=e351]: stopped_budget
+        - generic "Payment pipeline" [ref=e134]:
+          - generic [ref=e135]: Shared stages
+          - 'img "1 Task input: done, 2 Plan steps: idle, 3 Discover (registry): idle, 4 Rank & select (buyer): idle" [ref=e430]':
+            - generic [ref=e137]: 1 Task input
+            - generic [ref=e140]: 2 Plan steps
+            - generic [ref=e143]: 3 Discover (registry)
+            - generic [ref=e146]: 4 Rank & select (buyer)
+          - generic [ref=e149]: One lane per paid call
+          - 'img "5 Reserve budget: idle, 6 Call seller (402): idle, 7 Sign (EIP-3009): idle, 8 Facilitator settle: idle, 9 Seller delivers: idle, 10 Ledger & wallet: idle" [ref=e150]':
+            - generic [ref=e151]: 5 Reserve budget
+            - generic [ref=e153]: 6 Call seller (402)
+            - generic [ref=e155]: 7 Sign (EIP-3009)
+            - generic [ref=e157]: 8 Facilitator settle
+            - generic [ref=e159]: 9 Seller delivers
+            - generic [ref=e161]: 10 Ledger & wallet
+          - generic [ref=e431]:
+            - generic [ref=e432]:
+              - generic [ref=e433]: text-stats · inference
+              - generic [ref=e434]: $0.000000
+            - 'img "5 Reserve budget: done, 6 Call seller (402): done, 7 Sign (EIP-3009): done, 8 Facilitator settle: failed, 9 Seller delivers: idle, 10 Ledger & wallet: idle" [ref=e435]'
+            - generic [ref=e448]: paid call returned 402 with unsuccessful PAYMENT-RESPONSE; authorisation expired unused · no money moved
+          - generic [ref=e449]:
+            - generic [ref=e450]:
+              - generic [ref=e451]: fx-rate · data
+              - generic [ref=e452]: $0.000000
+            - 'img "5 Reserve budget: done, 6 Call seller (402): done, 7 Sign (EIP-3009): done, 8 Facilitator settle: failed, 9 Seller delivers: idle, 10 Ledger & wallet: idle" [ref=e453]'
+            - generic [ref=e466]: paid call returned 402 with unsuccessful PAYMENT-RESPONSE; authorisation expired unused · no money moved
+          - generic [ref=e467]:
+            - generic [ref=e468]:
+              - generic [ref=e469]: fx-rate · data
+              - generic [ref=e470]: $0.000000
+            - 'img "5 Reserve budget: failed, 6 Call seller (402): idle, 7 Sign (EIP-3009): idle, 8 Facilitator settle: idle, 9 Seller delivers: idle, 10 Ledger & wallet: idle" [ref=e471]'
+            - generic [ref=e484]: "budget: would exceed: asks 2000 units, 0 of 6000 available"
+          - generic [ref=e485]:
+            - generic [ref=e486]:
+              - generic [ref=e487]: unit-convert-basic · data
+              - generic [ref=e488]: $0.001000
+              - link "0xbd717c…d20fdf" [ref=e489] [cursor=pointer]:
+                - /url: https://sepolia.basescan.org/tx/0xbd717c4bca66cdaa3a85ace4f5d5f8ac3b4ca3aa0b56c4da7643e1c78cd20fdf
+            - 'img "5 Reserve budget: done, 6 Call seller (402): done, 7 Sign (EIP-3009): done, 8 Facilitator settle: done, 9 Seller delivers: done, 10 Ledger & wallet: done" [ref=e494]'
+          - generic [ref=e507]:
+            - generic [ref=e508]:
+              - generic [ref=e509]: text-stats · inference
+              - generic [ref=e510]: $0.001500
+              - link "0x608a47…6bb6f9" [ref=e511] [cursor=pointer]:
+                - /url: https://sepolia.basescan.org/tx/0x608a479770da3130708f719066db5ddc5c73c3bcd907d8cb647c66a85d6bb6f9
+            - 'img "5 Reserve budget: done, 6 Call seller (402): done, 7 Sign (EIP-3009): done, 8 Facilitator settle: done, 9 Seller delivers: done, 10 Ledger & wallet: done" [ref=e516]'
+        - generic [ref=e406]:
+          - generic [ref=e409]: spent $0.002500 · reserved $0.000000 · remaining $0.003500 of $0.006000 USDC
+          - generic [ref=e410]: Wallet before 19.443000 USDC · after 19.440500 USDC · delta -0.002500 · matches spent
+          - paragraph [ref=e530]: "Budget ran out. Missing: step 3 (data): fx-rate: settlement unknown; fx-rate: refused (budget: would exceed: asks 2000 units, 0 of 6000 available)"
+          - generic [ref=e531]:
+            - generic [ref=e532]:
+              - generic [ref=e533]: Result
+              - group "Result language" [ref=e534]:
+                - button "English" [pressed] [ref=e535] [cursor=pointer]
+                - button "हिन्दी" [ref=e536] [cursor=pointer]
+            - generic [ref=e537]:
+              - generic [ref=e538]:
+                - strong [ref=e539]: 1. unit-convert-basic
+                - generic [ref=e541]:
+                  - generic [ref=e542]: Value
+                  - generic [ref=e543]: "12"
+                  - generic [ref=e544]: From unit
+                  - generic [ref=e545]: lb
+                  - generic [ref=e546]: To unit
+                  - generic [ref=e547]: kg
+                  - generic [ref=e548]: result
+                  - generic [ref=e549]: "5.4431"
+                  - generic [ref=e550]: dimension
+                  - generic [ref=e551]: mass
+                  - generic [ref=e552]: precision
+                  - generic [ref=e553]: 4 decimals
+              - generic [ref=e554]:
+                - strong [ref=e555]: 2. text-stats
+                - generic [ref=e557]:
+                  - generic [ref=e558]: characters
+                  - generic [ref=e559]: "102"
+                  - generic [ref=e560]: words
+                  - generic [ref=e561]: "17"
+                  - generic [ref=e562]: sentences
+                  - generic [ref=e563]: "3"
+                  - generic [ref=e564]: unique words
+                  - generic [ref=e565]: "15"
+                  - generic [ref=e566]: avg word length
+                  - generic [ref=e567]: "4.88"
+                  - generic [ref=e568]: reading time seconds
+                  - generic [ref=e569]: "6"
+                  - generic [ref=e570]: top keywords
+                  - table [ref=e572]:
+                    - rowgroup [ref=e573]:
+                      - row [ref=e574]:
+                        - columnheader "word" [ref=e575]
+                        - columnheader "count" [ref=e576]
+                    - rowgroup [ref=e577]:
+                      - row [ref=e578]:
+                        - cell "agents" [ref=e579]
+                        - cell "2" [ref=e580]
+                      - row [ref=e581]:
+                        - cell "calls" [ref=e582]
+                        - cell "2" [ref=e583]
+                      - row [ref=e584]:
+                        - cell "api" [ref=e585]
+                        - cell "1" [ref=e586]
+          - button "Open the Ledger tab" [ref=e411] [cursor=pointer]

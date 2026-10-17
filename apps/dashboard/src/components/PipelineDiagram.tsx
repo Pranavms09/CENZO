@@ -2,7 +2,9 @@ import React from 'react';
 import { ExternalLink } from 'lucide-react';
 import { formatUsdc, shortHash, EXPLORER_TX_BASE } from '../utils/format';
 import type { RunView, RunStep } from '../hooks/useBuyerRun';
-import type { Plan, Category } from '../workflowPlan';
+
+/** One planned paid call, from the buyer's POST /tasks/plan (label, category, predicted pick and its price). */
+export interface PlannedLane { key: string; label: string; category: string; pick: string | null; units: string }
 
 type NodeState = 'idle' | 'active' | 'done' | 'failed';
 
@@ -32,7 +34,26 @@ function laneStates(s: RunStep): { states: NodeState[]; note: string | null } {
 }
 
 /** Lanes: every real attempt gets its own lane; planned calls not yet attempted stay idle placeholders. */
-function buildLanes(plan: Plan | null, run: RunView | null, categoryOf: (name: string) => Category | undefined): Lane[] {
+function buildLanes(plan: PlannedLane[] | null, run: RunView | null, categoryOf: (name: string) => string | undefined): Lane[] {
+  const reserved = run ? BigInt(run.reserved_units) : 0n;
+  // Generic runs say which attempts belong to which step, so map them exactly.
+  if (run?.generic && plan) {
+    return run.generic.flatMap((g, i): Lane[] => {
+      const p = plan[i];
+      const tried = g.attempts.map(k => run.steps[k]).filter(Boolean);
+      if (tried.length) return tried.map((s, k) => {
+        const { states, note } = laneStates(s);
+        return { key: `g${i}-${k}`, title: `${i + 1}. ${p?.label ?? g.capability} · ${s.service_name}`, units: s.units, states, tx: s.tx_hash, note };
+      });
+      const paying = g.status === 'running' && reserved > 0n;
+      return [{
+        key: `g${i}`, title: `${i + 1}. ${p?.label ?? g.capability} · ${g.predicted ?? 'no candidate'}`, units: p?.units ?? '0',
+        states: paying ? ['active', 'active', 'active', 'active', 'idle', 'idle'] : ['idle', 'idle', 'idle', 'idle', 'idle', 'idle'],
+        tx: null,
+        note: paying ? `started: paying or waiting for a free slot (${formatUsdc(reserved)} USDC reserved across the run)` : g.status === 'failed' ? 'no candidate accepted this input' : run.status === 'running' ? 'queued' : 'not attempted',
+      }];
+    });
+  }
   const attempts = (run?.steps ?? []).filter(s => s.status !== 'estimate');
   const lanes: Lane[] = attempts.map((s, i) => {
     const { states, note } = laneStates(s);
@@ -46,16 +67,15 @@ function buildLanes(plan: Plan | null, run: RunView | null, categoryOf: (name: s
     const c = categoryOf(s.service_name);
     if (c && s.status !== 'failed_not_charged') covered[c] = (covered[c] ?? 0) + 1;
   }
-  const reserved = run ? BigInt(run.reserved_units) : 0n;
   let inFlightShown = attempts.some(s => s.status === 'settlement_unknown');
-  for (const p of plan.steps) {
+  for (const p of plan) {
     if ((covered[p.category] ?? 0) > 0) { covered[p.category]--; continue; }
     const paying = run?.status === 'running' && reserved > 0n && !inFlightShown;
     if (paying) inFlightShown = true;
     lanes.push({
       key: `p-${p.key}`,
-      title: `${p.label} · ${p.pick?.name ?? 'no candidate'}`,
-      units: p.units.toString(),
+      title: `${p.label} · ${p.pick ?? 'no candidate'}`,
+      units: p.units,
       states: paying ? ['active', 'active', 'active', 'active', 'idle', 'idle'] : ['idle', 'idle', 'idle', 'idle', 'idle', 'idle'],
       tx: null,
       note: paying ? `paying: ${formatUsdc(reserved)} USDC reserved in flight`
@@ -89,9 +109,9 @@ const Row: React.FC<{ labels: string[]; states: NodeState[]; showLabels: boolean
 
 export const PipelineDiagram: React.FC<{
   head: NodeState[];
-  plan: Plan | null;
+  plan: PlannedLane[] | null;
   run: RunView | null;
-  categoryOf: (name: string) => Category | undefined;
+  categoryOf: (name: string) => string | undefined;
 }> = ({ head, plan, run, categoryOf }) => {
   const lanes = buildLanes(plan, run, categoryOf);
   return (

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Play, ExternalLink, TriangleAlert } from 'lucide-react';
 import { formatUsdc, shortHash, EXPLORER_TX_BASE } from '../utils/format';
-import { useBuyerRun, toUnits, resultSummary, type RunView } from '../hooks/useBuyerRun';
+import { useBuyerRun, toUnits, type RunView } from '../hooks/useBuyerRun';
+import { LangToggle, BooksResult, type Lang } from './ResultView';
 
 const DEMO_SPEC = { pages: [1], sort: 'price_asc', limit: 1, currency: { base: 'GBP', quote: 'INR' }, summarize: { language: 'hi', per: 'all' } };
 const MAX_BUDGET_UNITS = 50_000n; // UI cap: 0.05 USDC
@@ -39,7 +40,7 @@ export const RunTaskView: React.FC = () => {
   const pct = (x: bigint) => (b > 0n ? Number((x * 10_000n) / b) / 100 : 0);
   const steps = run?.steps.filter(s => s.status !== 'estimate') ?? [];
   const estimate = run?.steps.find(s => s.status === 'estimate');
-  const summary = resultSummary(run?.result);
+  const [lang, setLang] = useState<Lang>('en');
 
   return (
     <div className="live-runner-box">
@@ -139,8 +140,11 @@ export const RunTaskView: React.FC = () => {
 
           {run.status !== 'running' && (
             <div style={{ marginTop: '16px' }}>
-              <span className="stat-label">Result</span>
-              <div className="explanation-box" style={{ whiteSpace: 'pre-wrap' }}>{summary ?? 'No summary returned.'}</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+                <span className="stat-label">Result</span>
+                <LangToggle lang={lang} onChange={setLang} />
+              </div>
+              <BooksResult result={run.result} lang={lang} />
             </div>
           )}
         </div>

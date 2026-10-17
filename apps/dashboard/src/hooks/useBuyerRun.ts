@@ -13,8 +13,11 @@ export interface RunView {
   explanation: string | null;
   stop_reason: string | null;
   result: any;
+  // Present only for POST /tasks/generic runs.
+  generic?: { capability: string; input: unknown; predicted: string | null; candidates: { name: string; price_units: string; history: string }[];
+    chosen: string | null; status: 'pending' | 'running' | 'done' | 'stopped_budget' | 'failed'; output: unknown; attempts: number[] }[];
 }
-export type TaskBody = { budget_units: string; max_concurrency: number; spec?: unknown; task?: string };
+export type TaskBody = { budget_units: string; max_concurrency: number; spec?: unknown; task?: string; steps?: unknown[] };
 
 /** "0.025" -> 25000n with string math; null if not a USDC amount with at most 6 decimals. */
 export function toUnits(usdc: string): bigint | null {
@@ -56,14 +59,14 @@ export function useBuyerRun() {
     return () => window.clearInterval(id);
   }, [run]);
 
-  const start = async (body: TaskBody): Promise<boolean> => {
+  const start = async (body: TaskBody, path: '/tasks' | '/tasks/generic' = '/tasks'): Promise<boolean> => {
     if (starting || run?.status === 'running') return false;
     setStarting(true);
     setError(null);
     setRun(null);
     setStalled(false);
     try {
-      const res = await fetch(`${BUYER_URL}/tasks`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const res = await fetch(`${BUYER_URL}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       let j: any = null;
       try { j = await res.json(); } catch { /* non-JSON error body */ }
       if (res.status === 429) throw new Error(`Rate limited (${j?.detail || j?.error || '429'}). Wait a minute and try again.`);
