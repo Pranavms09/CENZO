@@ -19,6 +19,8 @@ import { devConsoleEnabled, mountDev } from "./dev.js";
 import type { PayDeps } from "./pay.js";
 import { coverage, planSteps, runGeneric, validateSteps, type GenericRun } from "./generic.js";
 import { compareSteps, RANKING_RULE } from "./compare.js";
+import { EXAMPLES, SUPPORTED_SOURCES, unsupportedSource } from "./sources.js";
+import type { GenericStep } from "./generic.js";
 
 assertTestnetEnv();
 
@@ -103,6 +105,11 @@ app.post("/tasks", async (req, res) => {
   const conc = max_concurrency ?? 3;
   if (!Number.isInteger(conc) || conc < 1 || conc > MAX_CONCURRENCY) return res.status(400).json({ error: `max_concurrency must be 1..${MAX_CONCURRENCY}` });
   if (spec === undefined && (typeof task !== "string" || !task.trim() || task.length > 2000)) return res.status(400).json({ error: "task (1..2000 chars) or spec required" });
+  // Step 13 guard: a named site no seller fetches is refused before the parser, any run, reservation or ledger row.
+  if (spec === undefined) {
+    const bad = unsupportedSource(task);
+    if (bad) return res.status(422).json(bad);
+  }
   if (active >= MAX_RUNS) return res.status(429).json({ error: "too_many_runs", detail: `at most ${MAX_RUNS} runs at once` });
 
   // Spec: structured override, else LLM parse (parsing only; never spending decisions).
@@ -118,6 +125,20 @@ app.post("/tasks", async (req, res) => {
   if ("error" in parsed) {
     active--;
     return res.status(422).json({ error: "bad_task", detail: parsed.error });
+  }
+  if ("unsupported" in parsed) {
+    active--;
+    return res.status(422).json({
+      error: "unsupported_request",
+      message: `No registered agent can do: ${parsed.unsupported.join("; ")}. Nothing was bought.`,
+      ignored: parsed.unsupported,
+      supported: Object.values(SUPPORTED_SOURCES).flat().map((x) => x.domain).filter((d) => d !== "local"),
+      examples: EXAMPLES,
+    });
+  }
+  if ("product" in parsed) {
+    // Product search reuses the generic runner (rank, pay-and-call, budget, ledger). active is already counted.
+    return res.status(202).json({ run_id: launchGeneric([{ capability: "product-search", input: parsed.product }], budget, conc), kind: "product_search", query: parsed.product });
   }
 
   const run: Run = {
@@ -191,13 +212,18 @@ app.post("/tasks/generic", async (req, res) => {
   if (active >= MAX_RUNS) return res.status(429).json({ error: "too_many_runs", detail: `at most ${MAX_RUNS} runs at once` });
 
   active++;
+  res.status(202).json({ run_id: launchGeneric(v.steps, budget, conc) });
+});
+
+/** Start a generic run in the background; the caller has already counted it in `active`. */
+function launchGeneric(steps: GenericStep[], budget: bigint, conc: number): string {
   const run: GenericRun = {
     run_id: randomUUID(), status: "running", budget: new Budget(budget), steps: [], explanation: null, stop_reason: null, result: null,
     settled: Promise.resolve(), generic: [],
   };
   runs.set(run.run_id, run);
-  console.log(`generic run ${run.run_id} start budget=${budget} steps=${v.steps.length} concurrency=${conc}`);
-  run.settled = runGeneric(run, v.steps, conc, registry, deps)
+  console.log(`generic run ${run.run_id} start budget=${budget} steps=${steps.length} concurrency=${conc}`);
+  run.settled = runGeneric(run, steps, conc, registry, deps)
     .catch((e) => {
       run.status = "failed";
       run.stop_reason = `internal error: ${(e as Error).message}`;
@@ -207,7 +233,10 @@ app.post("/tasks/generic", async (req, res) => {
       active--;
       console.log(`generic run ${run.run_id} ${run.status} spent=${run.budget.spent} reserved=${run.budget.reserved}`);
     });
-  res.status(202).json({ run_id: run.run_id });
-});
+  return run.run_id;
+}
+
+// What the agents can fetch, per capability (Step 13). The dashboard joins this with the registry's GET /services.
+app.get("/sources", (_req, res) => res.json({ sources: SUPPORTED_SOURCES, examples: EXAMPLES }));
 
 app.listen(PORT, () => console.log(`buyer API on :${PORT}${devConsoleEnabled() ? `, console http://localhost:${PORT}/console` : ""}, buyer ${account.address}, registry ${process.env.REGISTRY_FIXTURE === "1" ? "fixture" : process.env.REGISTRY_URL}`));

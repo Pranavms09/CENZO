@@ -3,6 +3,7 @@ import { Play, ExternalLink, TriangleAlert } from 'lucide-react';
 import { formatUsdc, shortHash, EXPLORER_TX_BASE } from '../utils/format';
 import { useBuyerRun, toUnits, type RunView } from '../hooks/useBuyerRun';
 import { LangToggle, BooksResult, type Lang } from './ResultView';
+import { CapabilitiesPanel, ProductTable, isProductResult } from './Capabilities';
 
 const DEMO_SPEC = { pages: [1], sort: 'price_asc', limit: 1, currency: { base: 'GBP', quote: 'INR' }, summarize: { language: 'hi', per: 'all' } };
 const MAX_BUDGET_UNITS = 50_000n; // UI cap: 0.05 USDC
@@ -86,7 +87,14 @@ export const RunTaskView: React.FC = () => {
         </button>
       </div>
 
-      {error && <div role="alert" className="status-badge failed_not_charged" style={{ whiteSpace: 'normal', marginBottom: '16px' }}>{error}</div>}
+      {error && (
+        <div role="alert" id="run-error" className="status-badge failed_not_charged" style={{ whiteSpace: 'normal', marginBottom: '16px', display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+          <span>{error}</span>
+          {advanced && <button type="button" className="schema-accordion-btn" onClick={() => setAdvanced(false)}>Use demo spec</button>}
+        </div>
+      )}
+
+      <CapabilitiesPanel />
 
       {run && (
         <div>
@@ -144,7 +152,12 @@ export const RunTaskView: React.FC = () => {
                 <span className="stat-label">Result</span>
                 <LangToggle lang={lang} onChange={setLang} />
               </div>
-              <BooksResult result={run.result} lang={lang} />
+              {run.generic
+                ? run.generic.map((g, i) => (isProductResult(g.output) ? <ProductTable key={i} out={g.output} /> : null))
+                : <>
+                    {run.result?.source && <div id="run-source" className="stat-sub">Source: {run.result.source}</div>}
+                    <BooksResult result={run.result} lang={lang} />
+                  </>}
             </div>
           )}
         </div>

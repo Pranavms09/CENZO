@@ -70,7 +70,7 @@ export function useBuyerRun() {
       let j: any = null;
       try { j = await res.json(); } catch { /* non-JSON error body */ }
       if (res.status === 429) throw new Error(`Rate limited (${j?.detail || j?.error || '429'}). Wait a minute and try again.`);
-      if (!res.ok) throw new Error(j?.detail || j?.error || `HTTP ${res.status}`);
+      if (!res.ok) throw new Error(j?.message || j?.detail || j?.error || `HTTP ${res.status}`);
       lastChange.current = Date.now();
       setRun({ run_id: j.run_id, status: 'running', budget_units: body.budget_units, reserved_units: '0', spent_units: '0', steps: [], explanation: null, stop_reason: null, result: null });
       return true;

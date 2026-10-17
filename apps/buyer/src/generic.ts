@@ -8,7 +8,7 @@ import { adaptInput, listingProblem, rank, type Category, type Listing } from ".
 import type { Registry } from "./registry.js";
 import type { PayDeps } from "./pay.js";
 
-export const CAPABILITIES: Category[] = ["scraping", "data", "inference"];
+export const CAPABILITIES: Category[] = ["scraping", "data", "inference", "product-search"];
 const MAX_STEPS = 6;
 const MAX_INPUT_BYTES = 6000;
 
