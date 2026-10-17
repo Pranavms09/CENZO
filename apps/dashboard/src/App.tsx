@@ -8,7 +8,7 @@ import { LiveTesterView } from './components/LiveTesterView';
 import { RunTaskView } from './components/RunTaskView';
 import { WorkflowView } from './components/WorkflowView';
 import { WalletChip } from './components/WalletChip';
-import { SHOW_SIMULATOR, BUYER_ADDRESS_FALLBACK, RUN_FINISHED_EVENT } from './config';
+import { SHOW_SIMULATOR, BUYER_ADDRESS_FALLBACK, RUN_FINISHED_EVENT, REGISTRY_URL } from './config';
 
 import { 
   INITIAL_LEDGER, 
@@ -113,7 +113,7 @@ export const App: React.FC = () => {
 
   // Real-time backend ledger polling check if VITE_API_BASE_URL exists
   useEffect(() => {
-    const apiBase = import.meta.env.VITE_API_BASE_URL;
+    const apiBase = REGISTRY_URL;
     if (!apiBase) return;
 
     const fetchLedger = async () => {
@@ -151,7 +151,7 @@ export const App: React.FC = () => {
 
   // Live registry listings; the sample list stays if the registry is down or empty.
   useEffect(() => {
-    const apiBase = import.meta.env.VITE_API_BASE_URL;
+    const apiBase = REGISTRY_URL;
     if (!apiBase) return;
     fetch(`${apiBase}/services`)
       .then(res => (res.ok ? res.json() : null))

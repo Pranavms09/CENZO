@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, Play, TriangleAlert, Plus, Trash2 } from 'lucide-react';
 import { formatUsdc } from '../utils/format';
-import { BUYER_URL } from '../config';
+import { BUYER_URL, REGISTRY_URL } from '../config';
 import { useBuyerRun, toUnits } from '../hooks/useBuyerRun';
 import { useWalletBalance } from '../hooks/useWalletBalance';
 import { PipelineDiagram, type PlannedLane } from './PipelineDiagram';
@@ -11,7 +11,6 @@ import { PlanCompare, savings, type ComparedPlanStep } from './PlanCompare';
 import { ProductTable, isProductResult } from './Capabilities';
 import { BooksFormFields, DOC_PRESET, QUICK_PRESET, batchOf, callsOf, formError, planStepsOf, specOf, type BookForm } from './BooksForm';
 
-const REGISTRY_URL: string | undefined = import.meta.env.VITE_API_BASE_URL;
 const MAX_BUDGET_UNITS = 50_000n; // UI cap: 0.05 USDC
 const MAX_STEPS = 6;
 

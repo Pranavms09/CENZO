@@ -2,9 +2,7 @@
 // and the product-search result table. No hardcoded copy of either list.
 import React, { useEffect, useState } from 'react';
 import { formatUsdc } from '../utils/format';
-import { BUYER_URL } from '../config';
-
-const REGISTRY_URL: string | undefined = import.meta.env.VITE_API_BASE_URL;
+import { BUYER_URL, REGISTRY_URL } from '../config';
 
 interface Source { domain: string; seller: string; what: string }
 interface Listing { name: string; category: string; price_units: string; description: string }
@@ -16,7 +14,7 @@ export const CapabilitiesPanel: React.FC = () => {
   useEffect(() => {
     Promise.all([
       fetch(`${BUYER_URL}/sources`).then(r => (r.ok ? r.json() : Promise.reject(new Error(`buyer GET /sources: HTTP ${r.status}`)))),
-      REGISTRY_URL ? fetch(`${REGISTRY_URL}/services`).then(r => (r.ok ? r.json() : Promise.reject(new Error(`registry GET /services: HTTP ${r.status}`)))) : Promise.reject(new Error('VITE_API_BASE_URL is not set')),
+      fetch(`${REGISTRY_URL}/services`).then(r => (r.ok ? r.json() : Promise.reject(new Error(`registry GET /services: HTTP ${r.status}`)))),
     ]).then(([s, r]) => { setSources(s.sources); setServices(Array.isArray(r) ? r : r.services); })
       .catch(e => setError((e as Error).message === 'Failed to fetch' ? 'Cannot reach the buyer or the registry.' : (e as Error).message));
   }, []);
