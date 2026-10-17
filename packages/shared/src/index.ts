@@ -32,14 +32,20 @@ export function assertTestnetEnv(env: NodeJS.ProcessEnv = process.env): void {
 }
 
 export function requireEnv(name: string): string {
-  const v = process.env[name];
+  let v = process.env[name]?.trim();
   if (!v) fail(`missing env ${name}`);
+  if (v.startsWith(`${name}=`)) {
+    v = v.slice(name.length + 1).trim();
+  }
   return v;
 }
 
 export function requireAddress(name: string): Address {
-  const v = requireEnv(name);
-  if (!/^0x[0-9a-fA-F]{40}$/.test(v)) fail(`${name} is not an address`);
+  let v = requireEnv(name).trim().replace(/^["']|["']$/g, "").trim();
+  if (v.startsWith(`${name}=`)) {
+    v = v.slice(name.length + 1).trim().replace(/^["']|["']$/g, "").trim();
+  }
+  if (!/^0x[0-9a-fA-F]{40}$/.test(v)) fail(`${name} is not an address (got: "${v}")`);
   return v as Address;
 }
 

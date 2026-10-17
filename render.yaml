@@ -46,7 +46,7 @@ services:
       - key: DATABASE_URL
         fromDatabase: { name: agent-db, property: connectionString }
       - key: SELLER_DATA_ADDRESS
-        sync: false
+        value: "0xbcf2CbfC79dc8e18081F9ddb70FE68D5A9c76958"
 
   - type: web
     name: seller-scraping
@@ -64,7 +64,7 @@ services:
       - key: DATABASE_URL
         fromDatabase: { name: agent-db, property: connectionString }
       - key: SELLER_SCRAPING_ADDRESS
-        sync: false
+        value: "0x30a45BCc3653A9d10e1dfd06d52cb084BB80806d"
 
   - type: web
     name: seller-inference
@@ -82,7 +82,7 @@ services:
       - key: DATABASE_URL
         fromDatabase: { name: agent-db, property: connectionString }
       - key: SELLER_INFERENCE_ADDRESS
-        sync: false
+        value: "0xA387eb6d8f76014b6408552C7250A280Ed2Dc926"
       - key: GEMINI_API_KEY
         sync: false
 
@@ -126,4 +126,4 @@ services:
       - key: FACILITATOR_PRIVATE_KEY
         sync: false
       - key: FACILITATOR_PAYTO_ALLOWLIST
-        sync: false # comma-separated seller payTo addresses
+        value: "0xbcf2CbfC79dc8e18081F9ddb70FE68D5A9c76958,0x30a45BCc3653A9d10e1dfd06d52cb084BB80806d,0xA387eb6d8f76014b6408552C7250A280Ed2Dc926"
