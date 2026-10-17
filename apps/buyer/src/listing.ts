@@ -4,7 +4,7 @@ import { compileLoose, errorsText, type JsonSchema } from "@agent/shared/schema"
 
 export const MAX_PRICE_UNITS = 100_000n;
 
-export type Category = "data" | "inference" | "scraping";
+export type Category = "data" | "inference" | "scraping" | "product-search";
 
 export type Listing = {
   id: string; // service_id

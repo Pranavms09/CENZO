@@ -17,6 +17,10 @@ import { pgStore } from "./store.js";
 import { recoverIntents } from "./recover.js";
 import { devConsoleEnabled, mountDev } from "./dev.js";
 import type { PayDeps } from "./pay.js";
+import { coverage, planSteps, runGeneric, validateSteps, type GenericRun } from "./generic.js";
+import { compareSteps, RANKING_RULE } from "./compare.js";
+import { EXAMPLES, SUPPORTED_SOURCES, unsupportedSource } from "./sources.js";
+import type { GenericStep } from "./generic.js";
 
 assertTestnetEnv();
 
@@ -74,6 +78,8 @@ const view = (r: Run) => ({
   explanation: r.explanation,
   stop_reason: r.stop_reason,
   result: r.result,
+  // Generic runs only (POST /tasks/generic); books runs keep the exact previous shape.
+  ...("generic" in r ? { generic: (r as GenericRun).generic } : {}),
 });
 
 app.get("/tasks/:id", (req, res) => {
@@ -99,6 +105,11 @@ app.post("/tasks", async (req, res) => {
   const conc = max_concurrency ?? 3;
   if (!Number.isInteger(conc) || conc < 1 || conc > MAX_CONCURRENCY) return res.status(400).json({ error: `max_concurrency must be 1..${MAX_CONCURRENCY}` });
   if (spec === undefined && (typeof task !== "string" || !task.trim() || task.length > 2000)) return res.status(400).json({ error: "task (1..2000 chars) or spec required" });
+  // Step 13 guard: a named site no seller fetches is refused before the parser, any run, reservation or ledger row.
+  if (spec === undefined) {
+    const bad = unsupportedSource(task);
+    if (bad) return res.status(422).json(bad);
+  }
   if (active >= MAX_RUNS) return res.status(429).json({ error: "too_many_runs", detail: `at most ${MAX_RUNS} runs at once` });
 
   // Spec: structured override, else LLM parse (parsing only; never spending decisions).
@@ -114,6 +125,20 @@ app.post("/tasks", async (req, res) => {
   if ("error" in parsed) {
     active--;
     return res.status(422).json({ error: "bad_task", detail: parsed.error });
+  }
+  if ("unsupported" in parsed) {
+    active--;
+    return res.status(422).json({
+      error: "unsupported_request",
+      message: `No registered agent can do: ${parsed.unsupported.join("; ")}. Nothing was bought.`,
+      ignored: parsed.unsupported,
+      supported: Object.values(SUPPORTED_SOURCES).flat().map((x) => x.domain).filter((d) => d !== "local"),
+      examples: EXAMPLES,
+    });
+  }
+  if ("product" in parsed) {
+    // Product search reuses the generic runner (rank, pay-and-call, budget, ledger). active is already counted.
+    return res.status(202).json({ run_id: launchGeneric([{ capability: "product-search", input: parsed.product }], budget, conc), kind: "product_search", query: parsed.product });
   }
 
   const run: Run = {
@@ -134,5 +159,84 @@ app.post("/tasks", async (req, res) => {
     });
   res.status(202).json({ run_id: run.run_id });
 });
+
+// ---- Generic tasks (additive). Same caps as POST /tasks: per-IP rate, budget cap, concurrent runs.
+const MAX_GENERIC_CONCURRENCY = 5;
+const rateLimited = (ip: string): boolean => {
+  const now = Date.now();
+  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 60_000);
+  if (recent.length >= RATE_PER_MIN) return true;
+  recent.push(now);
+  hits.set(ip, recent);
+  return false;
+};
+const parseBudget = (v: unknown): bigint | string => {
+  if (typeof v !== "string" && typeof v !== "number") return "budget_units required (integer string)";
+  if (!/^\d+$/.test(String(v))) return "budget_units must be a non-negative integer";
+  const b = BigInt(String(v));
+  return b <= 0n || b > MAX_TASK_BUDGET ? `budget_units must be 1..${MAX_TASK_BUDGET}` : b;
+};
+
+// Read-only plan: candidates, predicted pick (the buyer's own rank()), estimate and budget coverage. No payment.
+app.post("/tasks/plan", async (req, res) => {
+  const v = validateSteps(req.body?.steps);
+  if ("error" in v) return res.status(400).json({ error: "bad_steps", detail: v.error });
+  const budget = req.body?.budget_units === undefined ? null : parseBudget(req.body.budget_units);
+  if (typeof budget === "string") return res.status(400).json({ error: budget });
+  try {
+    const plan = await planSteps(v.steps, registry);
+    const { estimate, covered } = coverage(plan, budget ?? 0n);
+    // Unpaid probes + ledger history: no signing, no payment, no ledger rows.
+    const compared = await compareSteps(plan, v.steps.map((s) => s.input), { decode: (h, b) => deps.http.getPaymentRequiredResponse(h, b) });
+    res.json({
+      steps: plan.map(({ listings, ...p }, i) => ({ ...p, pick: compared[i].pick, pick_price_units: compared[i].pick_price_units, comparison: compared[i].candidates })),
+      ranking_rule: RANKING_RULE,
+      estimate_units: estimate.toString(),
+      budget_units: budget?.toString() ?? null,
+      covered_steps: budget === null ? null : covered,
+      budget_covers: budget === null ? null : covered === plan.length,
+    });
+  } catch (e) {
+    res.status(502).json({ error: "registry_unavailable", detail: (e as Error).message });
+  }
+});
+
+app.post("/tasks/generic", async (req, res) => {
+  if (rateLimited(req.ip ?? "?")) return res.status(429).json({ error: "rate_limited" });
+  const budget = parseBudget(req.body?.budget_units);
+  if (typeof budget === "string") return res.status(400).json({ error: budget });
+  const conc = req.body?.max_concurrency ?? 3;
+  if (!Number.isInteger(conc) || conc < 1 || conc > MAX_GENERIC_CONCURRENCY) return res.status(400).json({ error: `max_concurrency must be 1..${MAX_GENERIC_CONCURRENCY}` });
+  const v = validateSteps(req.body?.steps);
+  if ("error" in v) return res.status(400).json({ error: "bad_steps", detail: v.error });
+  if (active >= MAX_RUNS) return res.status(429).json({ error: "too_many_runs", detail: `at most ${MAX_RUNS} runs at once` });
+
+  active++;
+  res.status(202).json({ run_id: launchGeneric(v.steps, budget, conc) });
+});
+
+/** Start a generic run in the background; the caller has already counted it in `active`. */
+function launchGeneric(steps: GenericStep[], budget: bigint, conc: number): string {
+  const run: GenericRun = {
+    run_id: randomUUID(), status: "running", budget: new Budget(budget), steps: [], explanation: null, stop_reason: null, result: null,
+    settled: Promise.resolve(), generic: [],
+  };
+  runs.set(run.run_id, run);
+  console.log(`generic run ${run.run_id} start budget=${budget} steps=${steps.length} concurrency=${conc}`);
+  run.settled = runGeneric(run, steps, conc, registry, deps)
+    .catch((e) => {
+      run.status = "failed";
+      run.stop_reason = `internal error: ${(e as Error).message}`;
+      console.error(`generic run ${run.run_id} failed: ${(e as Error).message}`);
+    })
+    .finally(() => {
+      active--;
+      console.log(`generic run ${run.run_id} ${run.status} spent=${run.budget.spent} reserved=${run.budget.reserved}`);
+    });
+  return run.run_id;
+}
+
+// What the agents can fetch, per capability (Step 13). The dashboard joins this with the registry's GET /services.
+app.get("/sources", (_req, res) => res.json({ sources: SUPPORTED_SOURCES, examples: EXAMPLES }));
 
 app.listen(PORT, () => console.log(`buyer API on :${PORT}${devConsoleEnabled() ? `, console http://localhost:${PORT}/console` : ""}, buyer ${account.address}, registry ${process.env.REGISTRY_FIXTURE === "1" ? "fixture" : process.env.REGISTRY_URL}`));

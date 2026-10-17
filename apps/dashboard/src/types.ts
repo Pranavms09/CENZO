@@ -16,7 +16,7 @@ export interface LedgerRow {
   tx_hash: string | null;
   status: PaymentStatus;
   reason?: string | null;
-  latency_ms: number;
+  latency_ms: number | null;
 }
 
 export interface ServiceItem {

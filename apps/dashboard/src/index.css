@@ -1610,3 +1610,40 @@ a.btn-primary {
   .lp-closing { padding: 100px 16px 120px; }
   .lp-footer { padding: 28px 16px; flex-direction: column; align-items: flex-start; }
 }
+
+/* Wallet balance chip (page header, top right) */
+.wallet-chip {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  background: var(--bg-card);
+  font-size: 0.8rem;
+}
+
+.wallet-chip-muted { color: var(--text-muted); }
+.wallet-error { color: var(--status-failed-text); font-size: 0.78rem; }
+.wallet-delta-neg { color: var(--status-failed-text); opacity: 0.85; }
+.wallet-delta-pos { color: var(--status-paid-text); opacity: 0.85; }
+
+.spin { animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Workflow pipeline diagram */
+.pipeline { display: flex; flex-direction: column; gap: 6px; overflow-x: auto; }
+.pipe-lane { padding: 8px 0; border-top: 1px solid var(--border-subtle); }
+.pipe-lane-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 0.82rem; }
+.pipe-note { white-space: normal; max-width: 760px; }
+.pipe-pulse { animation: pipe-pulse 1.2s ease-in-out infinite; }
+@keyframes pipe-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .pipe-pulse { animation: none; } }
+.wf-card { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px 16px; background: var(--bg-card); }
+.wf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+.wf-pick { background: var(--accent-soft); }
+.wf-excluded { opacity: 0.5; }
+.wf-badge { display: inline-block; margin: 4px 4px 0 0; padding: 1px 6px; border-radius: var(--radius-full); font-size: 11px; background: var(--status-paid-bg); color: var(--status-paid-text); border: 1px solid var(--status-paid-border); }
+.wf-compare-table td, .wf-compare-table th { padding-left: 8px; padding-right: 8px; }
+.wf-checks { display: grid; grid-template-columns: auto auto; gap: 0 10px; font-size: 12px; white-space: nowrap; }

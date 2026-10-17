@@ -1,5 +1,356 @@
 [
   {
+    "id": "d080c4dd-15f3-457f-82a2-35dacd0ec823",
+    "name": "stock-screen",
+    "category": "data",
+    "endpoint_url": "http://localhost:4028/screen",
+    "method": "POST",
+    "price_units": "8000",
+    "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "network": "eip155:84532",
+    "pay_to": "0xbcf2CbfC79dc8e18081F9ddb70FE68D5A9c76958",
+    "input_schema": {
+      "type": "object",
+      "required": [
+        "max_price_usd",
+        "limit"
+      ],
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "maximum": 10,
+          "minimum": 1
+        },
+        "max_price_usd": {
+          "type": "number",
+          "maximum": 100000,
+          "exclusiveMinimum": 0
+        },
+        "min_return_1y_pct": {
+          "type": "number",
+          "maximum": 10000,
+          "minimum": -100
+        },
+        "max_volatility_pct": {
+          "type": "number",
+          "maximum": 1000,
+          "exclusiveMinimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "output_schema": {
+      "type": "object",
+      "required": [
+        "source",
+        "as_of",
+        "disclaimer",
+        "universe_size",
+        "matched",
+        "stocks"
+      ],
+      "properties": {
+        "as_of": {
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "live",
+            "snapshot"
+          ]
+        },
+        "stocks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "ticker",
+              "last_close_usd",
+              "return_1y_pct",
+              "volatility_pct",
+              "max_drawdown_pct",
+              "fit"
+            ],
+            "properties": {
+              "fit": {
+                "type": "object"
+              },
+              "ticker": {
+                "type": "string"
+              },
+              "window": {
+                "type": "string"
+              },
+              "return_1y_pct": {
+                "type": "number"
+              },
+              "last_close_usd": {
+                "type": "number"
+              },
+              "volatility_pct": {
+                "type": "number"
+              },
+              "max_drawdown_pct": {
+                "type": "number"
+              },
+              "return_per_volatility": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "matched": {
+          "type": "integer"
+        },
+        "ranking": {
+          "type": "string"
+        },
+        "disclaimer": {
+          "const": "Screening output from historical prices. Not investment advice."
+        },
+        "universe_size": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    },
+    "description": "Affordable + steady growth screen over 25 liquid US tickers: 1y return, annualised volatility, max drawdown. Screening output from historical prices. Not investment advice.",
+    "created_at": "2026-10-17T01:09:19.434Z",
+    "reputation": {
+      "calls": 3,
+      "success_rate": 1,
+      "median_latency_ms": 1995
+    }
+  },
+  {
+    "id": "8e23eaac-559d-4078-9f02-f102ded6e28e",
+    "name": "unit-convert-pro",
+    "category": "data",
+    "endpoint_url": "http://localhost:4026/convert",
+    "method": "GET",
+    "price_units": "2500",
+    "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "network": "eip155:84532",
+    "pay_to": "0xbcf2CbfC79dc8e18081F9ddb70FE68D5A9c76958",
+    "input_schema": {
+      "type": "object",
+      "required": [
+        "value",
+        "from_unit",
+        "to_unit"
+      ],
+      "properties": {
+        "value": {
+          "type": "string",
+          "pattern": "^-?\\d{1,12}(\\.\\d{1,8})?$"
+        },
+        "to_unit": {
+          "enum": [
+            "mm",
+            "cm",
+            "m",
+            "km",
+            "in",
+            "ft",
+            "yd",
+            "mi",
+            "mg",
+            "g",
+            "kg",
+            "oz",
+            "lb",
+            "ml",
+            "l",
+            "gal",
+            "C",
+            "F",
+            "K"
+          ]
+        },
+        "from_unit": {
+          "enum": [
+            "mm",
+            "cm",
+            "m",
+            "km",
+            "in",
+            "ft",
+            "yd",
+            "mi",
+            "mg",
+            "g",
+            "kg",
+            "oz",
+            "lb",
+            "ml",
+            "l",
+            "gal",
+            "C",
+            "F",
+            "K"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "output_schema": {
+      "type": "object",
+      "required": [
+        "value",
+        "from_unit",
+        "to_unit",
+        "result",
+        "dimension",
+        "precision"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "result": {
+          "type": "number"
+        },
+        "formula": {
+          "type": "string"
+        },
+        "to_unit": {
+          "type": "string"
+        },
+        "dimension": {
+          "type": "string"
+        },
+        "from_unit": {
+          "type": "string"
+        },
+        "precision": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "description": "Unit conversion (length, mass, volume, temperature), 10 significant digits plus the formula used",
+    "created_at": "2026-10-17T00:50:55.134Z",
+    "reputation": {
+      "calls": 1,
+      "success_rate": 1,
+      "median_latency_ms": 1810
+    }
+  },
+  {
+    "id": "c83589a7-d6ff-48ee-8318-5ec55de43a12",
+    "name": "unit-convert-basic",
+    "category": "data",
+    "endpoint_url": "http://localhost:4025/convert",
+    "method": "GET",
+    "price_units": "1000",
+    "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "network": "eip155:84532",
+    "pay_to": "0xbcf2CbfC79dc8e18081F9ddb70FE68D5A9c76958",
+    "input_schema": {
+      "type": "object",
+      "required": [
+        "value",
+        "from_unit",
+        "to_unit"
+      ],
+      "properties": {
+        "value": {
+          "type": "string",
+          "pattern": "^-?\\d{1,12}(\\.\\d{1,8})?$"
+        },
+        "to_unit": {
+          "enum": [
+            "mm",
+            "cm",
+            "m",
+            "km",
+            "in",
+            "ft",
+            "yd",
+            "mi",
+            "mg",
+            "g",
+            "kg",
+            "oz",
+            "lb",
+            "ml",
+            "l",
+            "gal",
+            "C",
+            "F",
+            "K"
+          ]
+        },
+        "from_unit": {
+          "enum": [
+            "mm",
+            "cm",
+            "m",
+            "km",
+            "in",
+            "ft",
+            "yd",
+            "mi",
+            "mg",
+            "g",
+            "kg",
+            "oz",
+            "lb",
+            "ml",
+            "l",
+            "gal",
+            "C",
+            "F",
+            "K"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "output_schema": {
+      "type": "object",
+      "required": [
+        "value",
+        "from_unit",
+        "to_unit",
+        "result",
+        "dimension",
+        "precision"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "result": {
+          "type": "number"
+        },
+        "formula": {
+          "type": "string"
+        },
+        "to_unit": {
+          "type": "string"
+        },
+        "dimension": {
+          "type": "string"
+        },
+        "from_unit": {
+          "type": "string"
+        },
+        "precision": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "description": "Unit conversion (length, mass, volume, temperature), rounded to 4 decimals",
+    "created_at": "2026-10-17T00:50:55.118Z",
+    "reputation": {
+      "calls": 9,
+      "success_rate": 0.8889,
+      "median_latency_ms": 2015
+    }
+  },
+  {
     "id": "c53bcac2-09b3-4056-bcaa-c575ce3209b0",
     "name": "fx-rate",
     "category": "data",
@@ -62,9 +413,9 @@
     "description": "Latest ECB reference exchange rate for one currency pair (Frankfurter)",
     "created_at": "2026-10-16T17:02:38.070Z",
     "reputation": {
-      "calls": 8,
-      "success_rate": 1,
-      "median_latency_ms": 2669
+      "calls": 43,
+      "success_rate": 0.8605,
+      "median_latency_ms": 2757
     }
   },
   {
@@ -178,9 +529,98 @@
     "description": "Scrape one books.toscrape.com catalogue page (20 books: title, price, rating, availability)",
     "created_at": "2026-10-16T17:02:38.106Z",
     "reputation": {
-      "calls": 21,
-      "success_rate": 0.7143,
-      "median_latency_ms": 4242
+      "calls": 69,
+      "success_rate": 0.6667,
+      "median_latency_ms": 6716
+    }
+  },
+  {
+    "id": "a825e95d-dc4f-42f5-8400-f7675f38388f",
+    "name": "text-stats",
+    "category": "inference",
+    "endpoint_url": "http://localhost:4027/stats",
+    "method": "POST",
+    "price_units": "1500",
+    "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "network": "eip155:84532",
+    "pay_to": "0xA387eb6d8f76014b6408552C7250A280Ed2Dc926",
+    "input_schema": {
+      "type": "object",
+      "required": [
+        "content"
+      ],
+      "properties": {
+        "top": {
+          "type": "integer",
+          "maximum": 10,
+          "minimum": 1
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 5000,
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "output_schema": {
+      "type": "object",
+      "required": [
+        "characters",
+        "words",
+        "sentences",
+        "unique_words",
+        "avg_word_length",
+        "reading_time_seconds",
+        "top_keywords"
+      ],
+      "properties": {
+        "words": {
+          "type": "integer"
+        },
+        "sentences": {
+          "type": "integer"
+        },
+        "characters": {
+          "type": "integer"
+        },
+        "top_keywords": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "word",
+              "count"
+            ],
+            "properties": {
+              "word": {
+                "type": "string"
+              },
+              "count": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "unique_words": {
+          "type": "integer"
+        },
+        "avg_word_length": {
+          "type": "number"
+        },
+        "reading_time_seconds": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    },
+    "description": "Text statistics: words, sentences, unique words, reading time and top keywords (deterministic, no model)",
+    "created_at": "2026-10-17T00:50:55.146Z",
+    "reputation": {
+      "calls": 10,
+      "success_rate": 0.8,
+      "median_latency_ms": 2089
     }
   },
   {
@@ -258,9 +698,9 @@
     "description": "Summarise up to 2 texts in Hindi (Google Gemini)",
     "created_at": "2026-10-16T17:02:38.132Z",
     "reputation": {
-      "calls": 6,
-      "success_rate": 0.5,
-      "median_latency_ms": 5751
+      "calls": 32,
+      "success_rate": 0.5938,
+      "median_latency_ms": 2675
     }
   }
 ]

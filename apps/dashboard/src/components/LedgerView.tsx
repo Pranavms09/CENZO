@@ -10,9 +10,11 @@ interface LedgerViewProps {
   ledger: LedgerRow[];
   onRefresh: () => void;
   isPolling?: boolean;
+  live?: boolean; // live registry rows carry no seller or task id
+  totals?: { calls: number; paidCalls: number; paidUnits: string } | null; // all-time, from /ledger/summary
 }
 
-export const LedgerView: React.FC<LedgerViewProps> = ({ ledger, onRefresh, isPolling = true }) => {
+export const LedgerView: React.FC<LedgerViewProps> = ({ ledger, onRefresh, isPolling = true, live = false, totals = null }) => {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [sellerFilter, setSellerFilter] = useState<string>('all');
   const [taskFilter, setTaskFilter] = useState<string>('all');
@@ -122,6 +124,7 @@ export const LedgerView: React.FC<LedgerViewProps> = ({ ledger, onRefresh, isPol
             <option value="failed_not_charged">Failed, Not Charged</option>
           </select>
 
+          {!live && <>
           <select 
             id="seller-filter"
             className="filter-select" 
@@ -145,6 +148,7 @@ export const LedgerView: React.FC<LedgerViewProps> = ({ ledger, onRefresh, isPol
               <option key={t} value={t}>{t}</option>
             ))}
           </select>
+          </>}
 
           <div style={{ position: 'relative' }}>
             <input 
@@ -184,7 +188,7 @@ export const LedgerView: React.FC<LedgerViewProps> = ({ ledger, onRefresh, isPol
             <tr>
               <th scope="col">Time</th>
               <th scope="col">Buyer</th>
-              <th scope="col">Seller / Service</th>
+              <th scope="col">{live ? 'Service' : 'Seller / Service'}</th>
               <th scope="col">Listed Price</th>
               <th scope="col">Paid (USDC)</th>
               <th scope="col">On-Chain Tx (Base Sepolia)</th>
@@ -248,7 +252,7 @@ export const LedgerView: React.FC<LedgerViewProps> = ({ ledger, onRefresh, isPol
                           <span style={{ fontWeight: 600, fontSize: '0.85rem', color: 'var(--text-primary)' }}>
                             {row.service_id}
                           </span>
-                          <span style={{ 
+                          {!live && <span style={{ 
                             fontSize: '0.7rem', 
                             padding: '1px 6px', 
                             borderRadius: '4px', 
@@ -256,11 +260,11 @@ export const LedgerView: React.FC<LedgerViewProps> = ({ ledger, onRefresh, isPol
                             color: 'var(--text-muted)' 
                           }}>
                             {row.seller_id}
-                          </span>
+                          </span>}
                         </div>
-                        <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                        {!live && <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
                           Task: {row.task_id}
-                        </div>
+                        </div>}
                       </div>
                     </td>
 
@@ -309,8 +313,8 @@ export const LedgerView: React.FC<LedgerViewProps> = ({ ledger, onRefresh, isPol
                     </td>
 
                     {/* Latency */}
-                    <td className="mono-text" style={{ color: row.latency_ms > 2000 ? '#f59e0b' : 'var(--text-secondary)' }}>
-                      {row.latency_ms} ms
+                    <td className="mono-text" style={{ color: (row.latency_ms ?? 0) > 2000 ? '#f59e0b' : 'var(--text-secondary)' }}>
+                      {row.latency_ms == null ? '—' : `${row.latency_ms} ms`}
                     </td>
                   </tr>
                 );
@@ -322,30 +326,39 @@ export const LedgerView: React.FC<LedgerViewProps> = ({ ledger, onRefresh, isPol
         {/* Footer Totals Banner */}
         <div className="table-footer-totals">
           <div className="totals-group">
+            {live && (
+              <div className="total-item">
+                <span className="total-item-label">{totals ? 'All-time' : `Last ${totalCallCount} calls`}</span>
+              </div>
+            )}
             <div className="total-item">
               <span className="total-item-label">Total Calls:</span>
-              <span className="total-item-value">{totalCallCount}</span>
+              <span className="total-item-value">{totals ? totals.calls : totalCallCount}</span>
             </div>
             <div className="total-item">
               <span className="total-item-label">Success Rate:</span>
               <span className="total-item-value">
-                {totalCallCount > 0 ? ((successfulCalls / totalCallCount) * 100).toFixed(1) : 0}%
+                {totals
+                  ? (totals.calls > 0 ? ((totals.paidCalls / totals.calls) * 100).toFixed(1) : 0)
+                  : (totalCallCount > 0 ? ((successfulCalls / totalCallCount) * 100).toFixed(1) : 0)}%
               </span>
             </div>
             <div className="total-item">
               <span className="total-item-label">Sum Paid (USDC):</span>
               <span className="total-item-value" style={{ color: '#10b981', fontSize: '1rem' }}>
-                ${formatUsdc(totalPaidUnits)}
+                ${formatUsdc(totals ? totals.paidUnits : totalPaidUnits)}
               </span>
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <span className="reconcile-pill" title="Cryptographically verified against Base Sepolia Transfer events">
-              <CheckCircle2 size={13} />
-              Reconciliation Invariant: PASS (Exact BigInt Match)
-            </span>
-          </div>
+          {!live && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <span className="reconcile-pill">
+                <CheckCircle2 size={13} />
+                Reconciliation: sample data
+              </span>
+            </div>
+          )}
         </div>
       </div>
     </div>

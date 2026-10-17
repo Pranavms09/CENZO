@@ -1,0 +1,100 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - link "Cenzo" [ref=e5] [cursor=pointer]:
+      - /url: "#/"
+    - navigation "Dashboard sections" [ref=e8]:
+      - button "Workflow" [ref=e9] [cursor=pointer]
+      - button "Quick Run" [ref=e15] [cursor=pointer]
+      - button "Payment Ledger 7" [ref=e22] [cursor=pointer]:
+        - generic [ref=e27]: Payment Ledger
+        - generic [ref=e28]: "7"
+      - button "Service Registry 4" [ref=e29] [cursor=pointer]:
+        - generic [ref=e34]: Service Registry
+        - generic [ref=e35]: "4"
+      - button "Reputation 4" [ref=e36] [cursor=pointer]:
+        - generic [ref=e39]: Reputation
+        - generic [ref=e40]: "4"
+      - button "Task Inspector 2" [ref=e41] [cursor=pointer]:
+        - generic [ref=e45]: Task Inspector
+        - generic [ref=e46]: "2"
+    - generic [ref=e47]:
+      - generic "Buyer wallet" [ref=e48]:
+        - generic [ref=e49]: Buyer
+        - link "0x938D…1f34" [ref=e50] [cursor=pointer]:
+          - /url: https://sepolia.basescan.org/address/0x938D48ab044F3Ad16e52d5E1970CDDf741e91f34
+        - button "Copy Buyer Address" [ref=e55] [cursor=pointer]
+      - generic [ref=e59]:
+        - 'generic "Active Chain: Base Sepolia Testnet · Facilitator x402.org" [ref=e60]': Base Sepolia · 84532
+        - button "Toggle Theme" [ref=e62] [cursor=pointer]
+  - main [ref=e69]:
+    - generic [ref=e70]:
+      - generic [ref=e71]:
+        - heading "Workflow" [level=1] [ref=e72]
+        - generic [ref=e73]: Wallet unknown
+      - paragraph [ref=e74]: Inputs, agents found, the buyer's pick, and every real payment as it happens.
+    - generic [ref=e75]:
+      - region "Stage A inputs" [ref=e76]:
+        - heading "A · Build the task" [level=2] [ref=e77]
+        - generic [ref=e78]:
+          - button "Book research (original)" [ref=e79] [cursor=pointer]
+          - button "Unit + currency check" [ref=e80] [cursor=pointer]
+          - button "Stock screen + INR" [ref=e81] [cursor=pointer]
+          - button "Text insight + conversion" [ref=e82] [cursor=pointer]
+        - generic [ref=e83]:
+          - generic [ref=e85]:
+            - strong [ref=e86]: "1."
+            - combobox "Step 1 task type" [ref=e87]:
+              - option "data" [selected]
+            - generic [ref=e88]: "data · sellers: none"
+            - button "Remove step 1" [ref=e89] [cursor=pointer]
+          - generic [ref=e94]:
+            - strong [ref=e95]: "2."
+            - combobox "Step 2 task type" [ref=e96]:
+              - option "inference" [selected]
+            - generic [ref=e97]: "inference · sellers: none"
+            - button "Remove step 2" [ref=e98] [cursor=pointer]
+          - generic [ref=e103]:
+            - strong [ref=e104]: "3."
+            - combobox "Step 3 task type" [ref=e105]:
+              - option "data" [selected]
+            - generic [ref=e106]: "data · sellers: none"
+            - button "Remove step 3" [ref=e107] [cursor=pointer]
+        - generic [ref=e111]:
+          - generic [ref=e112]:
+            - generic [ref=e113]: Budget (USDC, max 0.05)
+            - textbox "Budget (USDC, max 0.05) 6000 base units" [ref=e114]: "0.006"
+            - text: 6000 base units
+          - generic [ref=e115]:
+            - generic [ref=e116]: max_concurrency
+            - 'combobox "max_concurrency Paid calls in flight at once. It does not add agents: there is one agent per step (3 here)." [ref=e117]':
+              - option "1"
+              - option "2"
+              - option "3" [selected]
+              - option "4"
+              - option "5"
+            - generic [ref=e118]: "Paid calls in flight at once. It does not add agents: there is one agent per step (3 here)."
+      - region "Stage B agents and estimate" [ref=e119]:
+        - generic [ref=e120]:
+          - heading "B · Find agents and estimate" [level=2] [ref=e121]
+          - button "Find agents" [ref=e122] [cursor=pointer]
+        - generic [ref=e126]:
+          - button "Approve and run with this plan" [disabled] [ref=e127]
+          - generic [ref=e130]: Real payment on Base Sepolia testnet USDC. POST /tasks/generic
+      - region "Stage C live pipeline" [ref=e131]:
+        - heading "C · Live payment pipeline" [level=2] [ref=e133]
+        - generic "Payment pipeline" [ref=e134]:
+          - generic [ref=e135]: Shared stages
+          - 'img "1 Task input: done, 2 Plan steps: idle, 3 Discover (registry): idle, 4 Rank & select (buyer): idle" [ref=e136]':
+            - generic [ref=e137]: 1 Task input
+            - generic [ref=e140]: 2 Plan steps
+            - generic [ref=e143]: 3 Discover (registry)
+            - generic [ref=e146]: 4 Rank & select (buyer)
+          - generic [ref=e149]: One lane per paid call
+          - 'img "5 Reserve budget: idle, 6 Call seller (402): idle, 7 Sign (EIP-3009): idle, 8 Facilitator settle: idle, 9 Seller delivers: idle, 10 Ledger & wallet: idle" [ref=e150]':
+            - generic [ref=e151]: 5 Reserve budget
+            - generic [ref=e153]: 6 Call seller (402)
+            - generic [ref=e155]: 7 Sign (EIP-3009)
+            - generic [ref=e157]: 8 Facilitator settle
+            - generic [ref=e159]: 9 Seller delivers
+            - generic [ref=e161]: 10 Ledger & wallet
+          - generic [ref=e163]: Find agents to plan the lanes.

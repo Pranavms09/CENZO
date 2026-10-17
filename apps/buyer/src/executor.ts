@@ -150,11 +150,15 @@ export async function runPipeline(run: Run, spec: TaskSpec, maxConcurrency: numb
   };
   const missing: { what: string; units: bigint; budget: boolean }[] = [];
 
-  const lists = {} as Record<Category, Listing[]>;
-  for (const c of ["scraping", "data", "inference"] as Category[]) {
-    lists[c] = (await registry.list(c)).filter((l) => !listingProblem(l));
+  // Only listings that can take this pipeline's inputs compete: other services in the same category
+  // (unit conversion, text stats) must not change the books estimate, ranking or batch size.
+  type BookCat = Exclude<Category, "product-search">;
+  const fits: Record<BookCat, Record<string, unknown>> = { scraping: { page: 1 }, data: { base: "GBP", quote: "INR" }, inference: { texts: ["Book: A sample title. Price GBP 10.00. Rating 3 of 5."] } };
+  const lists = {} as Record<BookCat, Listing[]>;
+  for (const c of ["scraping", "data", "inference"] as BookCat[]) {
+    lists[c] = (await registry.list(c)).filter((l) => !listingProblem(l) && !("problem" in adaptInput(l, fits[c])));
   }
-  const top = (c: Category) => rank(lists[c])[0]?.listing;
+  const top = (c: BookCat) => rank(lists[c])[0]?.listing;
   const price = (l?: Listing) => (l ? BigInt(l.price_units) : 0n);
 
   // Cost estimate from listing prices (first step).
@@ -212,6 +216,7 @@ export async function runPipeline(run: Run, spec: TaskSpec, maxConcurrency: numb
 
   // 5. Combine locally.
   run.result = {
+    source: "books.toscrape.com", // the only site the scraping sellers fetch (sources.ts)
     currency: spec.currency,
     rate: rate ?? null,
     books: books.map((b, i) => ({
