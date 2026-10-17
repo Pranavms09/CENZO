@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowRight, Github, Wallet, ShieldCheck, Repeat, Ban, FileWarning, ExternalLink } from 'lucide-react';
 import { INITIAL_LEDGER } from '../mockData';
 import { formatUsdc, EXPLORER_TX_BASE } from '../utils/format';
+import { SHOW_SIMULATOR } from '../config';
 
 const REPO_URL = 'https://github.com/Pranavms09/Kurukshetra---The-Arena';
 
@@ -33,7 +34,8 @@ const NavLinks = () => (
   <>
     <a href="#/dashboard/registry">Registry</a>
     <a href="#/dashboard/ledger">Ledger</a>
-    <a href="#/dashboard/tester">Simulator</a>
+    <a href="#/dashboard/run">Run Task</a>
+    {SHOW_SIMULATOR && <a href="#/dashboard/tester">Simulator</a>}
   </>
 );
 
@@ -78,7 +80,7 @@ export const Landing: React.FC = () => {
           <p className="lp-hero-sub">Price checked, signed, settled only on 2xx.</p>
           <div className="lp-cta-row">
             <a href="#/dashboard" className="lp-btn-pill">Open dashboard</a>
-            <a href="#/dashboard/tester" className="lp-link">Try the 402 simulator <ArrowRight size={16} /></a>
+            <a href="#/dashboard/run" className="lp-link">Run a real task <ArrowRight size={16} /></a>
           </div>
         </div>
 

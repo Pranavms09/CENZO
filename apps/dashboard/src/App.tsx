@@ -5,6 +5,9 @@ import { RegistryView } from './components/RegistryView';
 import { ReputationView } from './components/ReputationView';
 import { TaskView } from './components/TaskView';
 import { LiveTesterView } from './components/LiveTesterView';
+import { RunTaskView } from './components/RunTaskView';
+import { WalletChip } from './components/WalletChip';
+import { SHOW_SIMULATOR, BUYER_ADDRESS_FALLBACK, RUN_FINISHED_EVENT } from './config';
 
 import { 
   INITIAL_LEDGER, 
@@ -14,11 +17,12 @@ import {
 } from './mockData';
 import { LedgerRow, ServiceItem } from './types';
 import { formatUsdc } from './utils/format';
-import { Database, Shield, Bot, Play, Layers } from 'lucide-react';
+import { Database, Shield, Bot, Play, Layers, Rocket } from 'lucide-react';
 
-type Tab = 'ledger' | 'registry' | 'reputation' | 'tasks' | 'tester';
+type Tab = 'run' | 'ledger' | 'registry' | 'reputation' | 'tasks' | 'tester';
 
 const PAGE_COPY: Record<Tab, { title: string; subtitle: string }> = {
+  run: { title: 'Run Task', subtitle: 'Start a real budgeted task on the buyer agent and watch each paid call settle.' },
   ledger: { title: 'Payment Ledger', subtitle: 'Every x402 call the buyer agent made. Settled only on 2xx.' },
   registry: { title: 'Service Registry', subtitle: 'Paid endpoints agents can discover. Price, asset and payTo are verified before every payment.' },
   reputation: { title: 'Seller Reputation', subtitle: 'Computed from the ledger. Buyers route around sellers who fail, overcharge or return junk.' },
@@ -78,7 +82,7 @@ export const App: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<Tab>(() => {
     const tab = window.location.hash.split('/')[2];
-    return tab && tab in PAGE_COPY ? (tab as Tab) : 'ledger';
+    return tab && tab in PAGE_COPY && (SHOW_SIMULATOR || tab !== 'tester') ? (tab as Tab) : 'run';
   });
 
   // Application Data States
@@ -93,15 +97,17 @@ export const App: React.FC = () => {
   const [summary, setSummary] = useState<LedgerSummary | null>(null);
   const live = dataSource === 'live';
 
-  // Buyer address: most frequent buyer in live rows, else the sample default
-  const buyerAddress = useMemo(() => {
+  // Buyer address: most frequent buyer in live rows, else VITE_BUYER_ADDRESS
+  const liveBuyer = useMemo(() => {
     const counts = new Map<string, number>();
     if (live) for (const r of ledger) if (r.buyer) counts.set(r.buyer, (counts.get(r.buyer) ?? 0) + 1);
-    let best = "0x938D48ab044F3Ad16e52d5E1970CDDf741e91f34";
+    let best: string | null = null;
     let max = 0;
     for (const [addr, n] of counts) if (n > max) [best, max] = [addr, n];
     return best;
   }, [live, ledger]);
+  const walletAddress = liveBuyer ?? BUYER_ADDRESS_FALLBACK ?? null;
+  const buyerAddress = walletAddress ?? "0x938D48ab044F3Ad16e52d5E1970CDDf741e91f34"; // sidebar: sample default
 
   // Real-time backend ledger polling check if VITE_API_BASE_URL exists
   useEffect(() => {
@@ -134,7 +140,11 @@ export const App: React.FC = () => {
 
     fetchLedger();
     const interval = setInterval(fetchLedger, 3000);
-    return () => clearInterval(interval);
+    window.addEventListener(RUN_FINISHED_EVENT, fetchLedger);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener(RUN_FINISHED_EVENT, fetchLedger);
+    };
   }, []);
 
   // Handler for adding new rows from Live Tester or Buyer pings
@@ -165,11 +175,12 @@ export const App: React.FC = () => {
   const servicesSeen = useMemo(() => new Set(ledger.map(r => r.service_id)).size, [ledger]);
 
   const navItems: NavItem<Tab>[] = [
+    { id: 'run', label: 'Run Task', icon: Rocket },
     { id: 'ledger', label: 'Payment Ledger', icon: Layers, count: fromSummary ? summary.total_calls : ledger.length },
     { id: 'registry', label: 'Service Registry', icon: Database, count: services.length },
     { id: 'reputation', label: 'Reputation', icon: Shield, count: reputations.length },
     { id: 'tasks', label: 'Task Inspector', icon: Bot, count: tasks.length },
-    { id: 'tester', label: '402 Simulator', icon: Play },
+    ...(SHOW_SIMULATOR ? [{ id: 'tester' as const, label: '402 Simulator', icon: Play }] : []),
   ];
 
   return (
@@ -193,6 +204,7 @@ export const App: React.FC = () => {
             <h1 className="page-title">{PAGE_COPY[activeTab].title}</h1>
             {activeTab === 'ledger' && <DataChip live={dataSource === 'live'} empty={ledger.length === 0} />}
             {(activeTab === 'registry' || activeTab === 'reputation' || activeTab === 'tasks') && <DataChip live={false} />}
+            <WalletChip address={walletAddress} />
           </div>
           <p className="page-subtitle">{PAGE_COPY[activeTab].subtitle}</p>
         </header>
@@ -305,7 +317,9 @@ export const App: React.FC = () => {
           <TaskView tasks={tasks} ledger={ledger} />
         )}
 
-        {activeTab === 'tester' && (
+        {activeTab === 'run' && <RunTaskView />}
+
+        {SHOW_SIMULATOR && activeTab === 'tester' && (
           <LiveTesterView 
             services={services} 
             buyerAddress={buyerAddress} 

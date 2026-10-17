@@ -1610,3 +1610,24 @@ a.btn-primary {
   .lp-closing { padding: 100px 16px 120px; }
   .lp-footer { padding: 28px 16px; flex-direction: column; align-items: flex-start; }
 }
+
+/* Wallet balance chip (page header, top right) */
+.wallet-chip {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  background: var(--bg-card);
+  font-size: 0.8rem;
+}
+
+.wallet-chip-muted { color: var(--text-muted); }
+.wallet-error { color: var(--status-failed-text); font-size: 0.78rem; }
+.wallet-delta-neg { color: var(--status-failed-text); opacity: 0.85; }
+.wallet-delta-pos { color: var(--status-paid-text); opacity: 0.85; }
+
+.spin { animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
