@@ -5,7 +5,7 @@ import { formatUsdc } from '../utils/format';
 
 export interface Checks { network_ok: boolean; asset_ok: boolean; pay_to_matches_listing: boolean; price_matches_listing: boolean }
 export interface Compared {
-  name: string; service_id: string; price_units: string; why: string;
+  name: string; service_id: string; price_units: string; why: string; description: string;
   probe: { reachable: boolean; probe_latency_ms: number | null; challenge: { network: string; asset: string; pay_to: string; amount: string; scheme: string } | null; checks: Checks; error: string | null };
   reliability: { n: number; paid: number; failed_not_charged: number; refused: number; paid_output_rejected: number; success_rate: number | null; median_latency_ms: number | null };
   verdict: 'pick' | 'eligible' | 'excluded'; reason: string | null;
@@ -74,7 +74,7 @@ export const PlanCompare: React.FC<{ step: ComparedPlanStep; priceOf: (name: str
               const diff = cheapest !== null && !excluded ? BigInt(c.price_units) - cheapest : null;
               return (
                 <tr key={c.name} className={c.verdict === 'pick' ? 'wf-pick' : excluded ? 'wf-excluded' : undefined} data-agent={c.name} data-verdict={c.verdict}>
-                  <td className="mono-text">{c.name}{(b.get(c.name) ?? []).length > 0 && <div>{b.get(c.name)!.map(t => <span key={t} className="wf-badge">{t}</span>)}</div>}</td>
+                  <td className="mono-text">{c.name}{(b.get(c.name) ?? []).length > 0 && <div>{b.get(c.name)!.map(t => <span key={t} className="wf-badge">{t}</span>)}</div>}{c.description && <div className="stat-sub" style={{ whiteSpace: 'normal', maxWidth: '280px' }}>{c.description}</div>}</td>
                   <td className="mono-text">{formatUsdc(c.price_units)}</td>
                   <td className="mono-text">{diff === null ? '—' : diff === 0n ? 'cheapest' : `+${pctOf(diff, cheapest!)}%`}</td>
                   <td className="mono-text">{known(c) ? `${Math.round(r.success_rate! * 100)}% (n=${r.n})` : `no history, n=${r.n}`}</td>

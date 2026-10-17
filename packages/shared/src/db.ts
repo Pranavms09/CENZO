@@ -76,6 +76,9 @@ const MIGRATIONS: string[] = [
    CREATE INDEX IF NOT EXISTS idx_ledger_entries_service_id ON ledger_entries (service_id);
    CREATE INDEX IF NOT EXISTS idx_ledger_entries_buyer ON ledger_entries (buyer);
    CREATE INDEX IF NOT EXISTS idx_ledger_entries_status ON ledger_entries (status);`,
+  // 5. Step 14: product-search category for the demo catalog sellers.
+  `ALTER TABLE services DROP CONSTRAINT IF EXISTS services_category_check;
+   ALTER TABLE services ADD CONSTRAINT services_category_check CHECK (category IN ('data', 'inference', 'scraping', 'product-search'));`,
 ];
 
 export async function migrate(): Promise<void> {

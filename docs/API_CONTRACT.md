@@ -4,7 +4,7 @@ Service listing:
 {
   "id": "uuid",
   "name": "fx-rates",
-  "category": "data" | "inference" | "scraping",
+  "category": "data" | "inference" | "scraping" | "product-search",
   "endpoint_url": "https://.../rate",
   "method": "GET" | "POST",
   "price_units": "2000",

@@ -147,7 +147,7 @@ app.post("/services", async (req: Request, res: Response) => {
   }
 
   // Category check
-  const VALID_CATEGORIES = ["data", "inference", "scraping"];
+  const VALID_CATEGORIES = ["data", "inference", "scraping", "product-search"];
   if (!VALID_CATEGORIES.includes(b.category)) {
     res.status(400).json({ 
       error: "invalid_category", 

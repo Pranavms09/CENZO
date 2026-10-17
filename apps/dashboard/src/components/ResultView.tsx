@@ -11,24 +11,43 @@ export const LangToggle: React.FC<{ lang: Lang; onChange: (l: Lang) => void }> =
 );
 
 /**
- * Books pipeline result. English shows the facts the agent bought (scraped title, price, rating, FX conversion);
- * Hindi shows the paid summary from the summarize-hi seller. Nothing is machine-translated here.
+ * Books pipeline result: every returned book with its scraped facts, the FX conversion, and the paid Hindi summary
+ * under a toggle (open by default in हिन्दी mode). Nothing is machine-translated here.
  */
 export const BooksResult: React.FC<{ result: any; lang: Lang }> = ({ result, lang }) => {
   const books: any[] = Array.isArray(result?.books) ? result.books : [];
-  const hindi: string | null = result?.summary_hi ?? (books.map(b => b?.summary_hi).filter(Boolean).join('\n\n') || null);
-  if (lang === 'hi') {
-    return <div id="wf-result-text" className="explanation-box" lang="hi" style={{ whiteSpace: 'pre-wrap' }}>{hindi ?? 'कोई हिन्दी सारांश नहीं मिला।'}</div>;
-  }
-  if (!books.length) return <div id="wf-result-text" className="explanation-box">No books were returned.</div>;
+  const quote = result?.currency?.quote ?? 'quote';
+  const base = result?.currency?.base ?? 'base';
+  if (!books.length) return <div id="wf-result-text" className="explanation-box">{lang === 'hi' ? 'कोई किताब नहीं मिली।' : 'No books were returned.'}</div>;
   return (
-    <div id="wf-result-text" className="explanation-box" lang="en" style={{ whiteSpace: 'pre-wrap' }}>
-      {books.map((b, i) => {
-        const conv = b.converted ? `, about ${b.converted.currency} ${b.converted.amount}` : '';
-        return <div key={i}>{`${i + 1}. "${b.title}": ${b.price?.currency} ${b.price?.amount}${conv}, rating ${b.rating} of 5.`}</div>;
-      })}
-      {result?.rate != null && <div className="stat-sub">FX rate {result.currency?.base}→{result.currency?.quote}: {result.rate} (paid FX step).</div>}
-      <div className="stat-sub">English shows the scraped facts; switch to हिन्दी for the paid summary.</div>
+    <div id="wf-result-text" style={{ marginTop: '8px' }}>
+      {result?.source && <div id="wf-result-source" className="stat-sub">Source: <strong>{result.source}</strong>{result?.rate != null && <> · FX {base}→{quote} {result.rate} (paid FX step)</>}</div>}
+      <table className="data-table" id="wf-books-table">
+        <thead><tr><th>#</th><th>Title</th><th>Rating</th><th>Price ({base})</th><th>Price ({quote})</th></tr></thead>
+        <tbody>
+          {books.map((b, i) => (
+            <React.Fragment key={i}>
+              <tr data-book={i}>
+                <td className="mono-text">{i + 1}</td>
+                <td style={{ whiteSpace: 'normal' }}>{b.url ? <a href={b.url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)' }}>{b.title}</a> : b.title}</td>
+                <td className="mono-text">{b.rating} / 5</td>
+                <td className="mono-text">{b.price?.amount}</td>
+                <td className="mono-text">{b.converted ? b.converted.amount : '—'}</td>
+              </tr>
+              {b.summary_hi && (
+                <tr><td></td><td colSpan={4}>
+                  <details key={lang} open={lang === 'hi'}><summary className="stat-sub" style={{ cursor: 'pointer' }}>Hindi summary</summary>
+                    <div lang="hi" style={{ whiteSpace: 'pre-wrap', marginTop: '4px' }}>{b.summary_hi}</div></details>
+                </td></tr>
+              )}
+            </React.Fragment>
+          ))}
+        </tbody>
+      </table>
+      {result?.summary_hi && (
+        <details key={lang} open={lang === 'hi'} style={{ marginTop: '8px' }}><summary className="stat-sub" style={{ cursor: 'pointer' }}>Hindi summary (all books)</summary>
+          <div lang="hi" className="explanation-box" style={{ whiteSpace: 'pre-wrap' }}>{result.summary_hi}</div></details>
+      )}
     </div>
   );
 };

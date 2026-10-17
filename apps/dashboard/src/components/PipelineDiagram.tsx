@@ -121,6 +121,7 @@ export const PipelineDiagram: React.FC<{
       <div className="stat-label" style={{ marginTop: '12px' }}>One lane per paid call</div>
       <Row labels={LANE_NODES} states={['idle', 'idle', 'idle', 'idle', 'idle', 'idle']} showLabels labelsOnly />
       {lanes.length === 0 && <div className="stat-sub">Find agents to plan the lanes.</div>}
+      <div className={lanes.length > 6 ? 'pipe-lanes pipe-lanes-scroll' : 'pipe-lanes'} data-lanes={lanes.length}>
       {lanes.map(l => (
         <div key={l.key} className="pipe-lane" data-lane={l.key}>
           <div className="pipe-lane-head">
@@ -136,6 +137,7 @@ export const PipelineDiagram: React.FC<{
           {l.note && <div className="stat-sub pipe-note">{l.note}</div>}
         </div>
       ))}
+      </div>
     </div>
   );
 };

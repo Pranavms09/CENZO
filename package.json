@@ -41,7 +41,7 @@
     "test:standard": "tsx scripts/test-standard-client.ts",
     "test:hygiene": "tsx scripts/test-key-hygiene.ts",
     "test:all": "tsx scripts/test-all.ts",
-    "dev:extra-sellers": "EXTRA_SELLER=units-basic tsx apps/seller/src/extra.ts & EXTRA_SELLER=units-pro tsx apps/seller/src/extra.ts & EXTRA_SELLER=text-stats tsx apps/seller/src/extra.ts & EXTRA_SELLER=stock-screen tsx apps/seller/src/extra.ts & wait",
+    "dev:extra-sellers": "EXTRA_SELLER=units-basic tsx apps/seller/src/extra.ts & EXTRA_SELLER=units-pro tsx apps/seller/src/extra.ts & EXTRA_SELLER=text-stats tsx apps/seller/src/extra.ts & EXTRA_SELLER=stock-screen tsx apps/seller/src/extra.ts & EXTRA_SELLER=catalog-search-a tsx apps/seller/src/extra.ts & EXTRA_SELLER=catalog-search-b tsx apps/seller/src/extra.ts & wait",
     "seed:extra": "tsx scripts/seed-extra.ts"
   },
   "devDependencies": {

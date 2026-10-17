@@ -8,6 +8,8 @@ import { PipelineDiagram, type PlannedLane } from './PipelineDiagram';
 import { LangToggle, BooksResult, STOCK_TEXT, type Lang } from './ResultView';
 import { StepFields, Readable, taskTypes, typeFor, exampleInput } from './StepFields';
 import { PlanCompare, savings, type ComparedPlanStep } from './PlanCompare';
+import { ProductTable, isProductResult } from './Capabilities';
+import { BooksFormFields, DOC_PRESET, QUICK_PRESET, batchOf, callsOf, formError, planStepsOf, specOf, type BookForm } from './BooksForm';
 
 const REGISTRY_URL: string | undefined = import.meta.env.VITE_API_BASE_URL;
 const MAX_BUDGET_UNITS = 50_000n; // UI cap: 0.05 USDC
@@ -22,18 +24,12 @@ interface PlanStep extends ComparedPlanStep {
 }
 interface PlanResponse { steps: PlanStep[]; ranking_rule: string; estimate_units: string; budget_units: string | null; covered_steps: number | null; budget_covers: boolean | null }
 
-// The books pipeline's real spec (POST /tasks). Its plan is asked with the pipeline's own canonical inputs.
-const BOOKS_SPEC = { pages: [1], sort: 'price_asc', limit: 1, currency: { base: 'GBP', quote: 'INR' }, summarize: { language: 'hi', per: 'all' } };
-const BOOKS_PLAN_STEPS: StepDraft[] = [
-  { capability: 'scraping', input: '{"page":"1"}' },
-  { capability: 'data', input: '{"base":"GBP","quote":"INR"}' },
-  { capability: 'inference', input: '{"texts":["Filled at run time from the scraped book (title, price, rating)."]}' },
-];
-const BOOKS_LABELS = ['Scrape catalogue page 1', 'FX rate GBP→INR', 'Hindi summary'];
+// The books pipeline (POST /tasks): form in BooksForm.tsx; its plan is asked with the pipeline's canonical inputs.
 
-interface Template { id: string; label: string; budget: string; steps: StepDraft[]; books?: boolean }
+interface Template { id: string; label: string; budget: string; steps: StepDraft[]; books?: BookForm }
 const TEMPLATES: Template[] = [
-  { id: 'books', label: 'Book research (original)', budget: '0.025', steps: BOOKS_PLAN_STEPS, books: true },
+  { id: 'books', label: 'Book research (original)', budget: '0.050', steps: planStepsOf(DOC_PRESET), books: DOC_PRESET },
+  { id: 'quick', label: 'Quick check', budget: '0.025', steps: planStepsOf(QUICK_PRESET), books: QUICK_PRESET },
   {
     id: 'convert', label: 'Unit + currency check', budget: '0.006', steps: [
       { capability: 'data', input: '{"value":"12","from_unit":"lb","to_unit":"kg"}' },
@@ -45,6 +41,11 @@ const TEMPLATES: Template[] = [
     id: 'stocks', label: 'Stock screen + INR', budget: '0.025', steps: [
       { capability: 'data', input: '{"max_price_usd":50,"limit":5}' },
       { capability: 'data', input: '{"base":"USD","quote":"INR"}' },
+    ],
+  },
+  {
+    id: 'products', label: 'Product search', budget: '0.025', steps: [
+      { capability: 'product-search', input: '{"query":"phone","page":1,"page_size":5,"sort":"price_asc"}' },
     ],
   },
   {
@@ -119,16 +120,19 @@ export const WorkflowView: React.FC<{ walletAddress: string | null; onOpenLedger
   const [lang, setLang] = useState<Lang>('en');
   const [planError, setPlanError] = useState<string | null>(null);
   const [finding, setFinding] = useState(false);
+  const [bookForm, setBookForm] = useState<BookForm>(DOC_PRESET);
   const isBooks = !!template.books;
+  const bookError = isBooks ? formError(bookForm) : null;
 
-  const useTemplate = (t: Template) => { setTemplate(t); setSteps(t.steps); setBudget(t.budget); setPlan(null); setPlanError(null); };
-  const editSteps = (next: StepDraft[]) => { setSteps(next); setPlan(null); if (isBooks) setTemplate({ id: 'custom', label: 'Custom', budget, steps: next }); };
+  const useTemplate = (t: Template) => { setTemplate(t); setSteps(t.steps); setBudget(t.budget); if (t.books) { setBookForm(t.books); setConcurrency(3); } setPlan(null); setPlanError(null); };
+  const editSteps = (next: StepDraft[]) => { setSteps(next); setPlan(null); };
+  const editBooks = (f: BookForm) => { setBookForm(f); setSteps(planStepsOf(f)); setPlan(null); };
 
   const budgetUnits = toUnits(budget);
   const budgetError = budgetUnits === null ? 'Enter a USDC amount with at most 6 decimals, e.g. 0.006'
     : budgetUnits <= 0n || budgetUnits > MAX_BUDGET_UNITS ? 'Budget must be between 0.000001 and 0.05 USDC' : null;
   const inputErrors = steps.map(s => (parseInput(s.input) ? null : 'Fill in the fields for this step'));
-  const stepsValid = steps.length > 0 && inputErrors.every(e => e === null) && steps.every(s => s.capability);
+  const stepsValid = steps.length > 0 && inputErrors.every(e => e === null) && steps.every(s => s.capability) && !bookError;
   const apiSteps = () => steps.map(s => ({ capability: s.capability, input: parseInput(s.input)! }));
 
   // Stage B: the buyer's own plan (real rank(), no payment)
@@ -152,9 +156,14 @@ export const WorkflowView: React.FC<{ walletAddress: string | null; onOpenLedger
       setFinding(false);
     }
   };
-  const lanes: PlannedLane[] | null = plan ? plan.steps.map((p, i) => ({
-    key: `s${i}`, label: isBooks ? BOOKS_LABELS[i] ?? p.capability : `${p.capability} step`, category: p.capability, pick: p.pick, units: p.pick_price_units,
-  })) : null;
+  // Books: one planned lane per paid call (pages x scrape, 1 FX, summary batches), priced at the plan's picks.
+  const bookCalls = isBooks && plan ? callsOf(bookForm,
+    Object.fromEntries(plan.steps.map(p => [p.capability, { name: p.pick, units: p.pick_price_units }])),
+    batchOf(services?.find(x => x.name === plan.steps.find(p => p.capability === 'inference')?.pick)?.input_schema)) : null;
+  const bookEstimate = bookCalls ? bookCalls.reduce((a, c) => a + BigInt(c.units), 0n) : null;
+  const lanes: PlannedLane[] | null = bookCalls ?? (plan ? plan.steps.map((p, i) => ({
+    key: `s${i}`, label: `${p.capability} step`, category: p.capability, pick: p.pick, units: p.pick_price_units,
+  })) : null);
   const categoryOf = useMemo(() => {
     const m = new Map((services ?? []).map(s => [s.name, s.category] as [string, string]));
     return (name: string) => m.get(name);
@@ -179,7 +188,7 @@ export const WorkflowView: React.FC<{ walletAddress: string | null; onOpenLedger
     if (active || !plan || budgetUnits === null || budgetError) return;
     finishedAt.current = null;
     setBefore(wallet.balance);
-    if (isBooks) await start({ spec: BOOKS_SPEC, budget_units: budgetUnits.toString(), max_concurrency: concurrency }, '/tasks');
+    if (isBooks) await start({ spec: specOf(bookForm), budget_units: budgetUnits.toString(), max_concurrency: concurrency }, '/tasks');
     else await start({ steps: apiSteps(), budget_units: budgetUnits.toString(), max_concurrency: concurrency }, '/tasks/generic');
   };
 
@@ -218,9 +227,13 @@ export const WorkflowView: React.FC<{ walletAddress: string | null; onOpenLedger
             <button key={t.id} type="button" id={`wf-tpl-${t.id}`} className={template.id === t.id ? 'btn-primary' : 'schema-accordion-btn'} onClick={() => useTemplate(t)} disabled={active}>{t.label}</button>
           ))}
         </div>
-        {isBooks && <div className="stat-sub" style={{ marginBottom: '10px' }}>Runs the original books pipeline (POST /tasks): the summary input is built at run time from the scraped book.</div>}
+        {isBooks && <>
+          <div className="stat-sub" style={{ marginBottom: '10px' }}>Runs the books pipeline (POST /tasks) on books.toscrape.com. Each summary is written from the scraped title, price, rating and stock line, not a book description.</div>
+          <BooksFormFields value={bookForm} onChange={editBooks} disabled={active} />
+          {bookError && <div role="alert" className="stat-sub" style={{ color: 'var(--status-failed-text)' }}>{bookError}</div>}
+        </>}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          {steps.map((s, i) => (
+          {!isBooks && steps.map((s, i) => (
             <div key={i} className="wf-card" data-step={i}>
               {(() => {
                 const parsed = parseInput(s.input) ?? {};
@@ -286,21 +299,44 @@ export const WorkflowView: React.FC<{ walletAddress: string | null; onOpenLedger
               ))}
             </div>
             <div className="stat-sub" id="wf-rule" style={{ marginTop: '8px', whiteSpace: 'normal' }}><strong>Ranking rule (buyer's rank()):</strong> {plan.ranking_rule}</div>
-            {save && (
+            {bookCalls && bookEstimate !== null && (() => {
+              const budgetU = BigInt(plan.budget_units ?? '0');
+              const head = budgetU - bookEstimate;
+              const scrape = bookCalls.find(c => c.category === 'scraping');
+              const low = scrape ? head < BigInt(scrape.units) : false;
+              return (
+                <div id="wf-book-estimate" style={{ marginTop: '14px' }}>
+                  <table className="data-table">
+                    <thead><tr><th>Planned call</th><th>Agent (plan pick)</th><th>Price (USDC)</th></tr></thead>
+                    <tbody>{bookCalls.map(c => <tr key={c.key}><td>{c.label}</td><td className="mono-text">{c.pick ?? 'no candidate'}</td><td className="mono-text">{formatUsdc(c.units)}</td></tr>)}</tbody>
+                  </table>
+                  <div className="stats-grid" style={{ marginTop: '10px', marginBottom: 0 }}>
+                    <div className="stat-card"><div className="stat-label"><span>Planned calls</span></div><div className="stat-value">{bookCalls.length}</div><div className="stat-sub">{bookCalls.filter(c => c.category === 'scraping').length} scrape · 1 FX · {bookCalls.filter(c => c.category === 'inference').length} summary</div></div>
+                    <div className="stat-card"><div className="stat-label"><span>Estimated total</span></div><div className="stat-value">${formatUsdc(bookEstimate)}</div><div className="stat-sub">{bookEstimate.toString()} units at listed prices</div></div>
+                    <div className="stat-card"><div className="stat-label"><span>Headroom</span></div><div className="stat-value">{head >= 0n ? `$${formatUsdc(head)}` : `-$${formatUsdc(-head)}`}</div><div className="stat-sub">budget ${formatUsdc(budgetU)} − estimate</div></div>
+                  </div>
+                  {low && <div role="note" id="wf-headroom-warning" className="status-badge paid_output_rejected" style={{ whiteSpace: 'normal', marginTop: '10px' }}>
+                    <TriangleAlert size={14} /> Headroom is below one scrape call ({formatUsdc(scrape!.units)} USDC){head < 0n ? ': the budget does not cover the plan, so later calls will be refused before signing' : ': a retry or failover may not fit'}.
+                  </div>}
+                  <div className="stat-sub" style={{ marginTop: '6px' }}>Summary calls assume {bookForm.limit} book(s) pass the filter; fewer matches mean fewer calls.</div>
+                </div>
+              );
+            })()}
+            {!isBooks && save && (
               <div className="stats-grid" style={{ marginTop: '14px', marginBottom: 0 }} id="wf-savings">
                 <div className="stat-card"><div className="stat-label"><span>Total with picks</span></div><div className="stat-value">${formatUsdc(save.pick)}</div><div className="stat-sub">{save.pick.toString()} units, probe-checked picks</div></div>
                 <div className="stat-card"><div className="stat-label"><span>Most expensive eligible</span></div><div className="stat-value">${formatUsdc(save.worst)}</div><div className="stat-sub">same steps, priciest eligible agent each</div></div>
                 <div className="stat-card"><div className="stat-label"><span>Savings</span></div><div className="stat-value">${formatUsdc(save.saved)}</div><div className="stat-sub">{save.pct}% vs most expensive eligible</div></div>
               </div>
             )}
-            <div className="stats-grid" style={{ marginTop: '14px', marginBottom: 0 }} id="wf-estimate">
+            {!isBooks && <div className="stats-grid" style={{ marginTop: '14px', marginBottom: 0 }} id="wf-estimate">
               <div className="stat-card"><div className="stat-label"><span>Estimated total</span></div><div className="stat-value">${formatUsdc(plan.estimate_units)}</div><div className="stat-sub">{plan.estimate_units} units at listed prices</div></div>
               <div className="stat-card"><div className="stat-label"><span>Budget</span></div><div className="stat-value">${formatUsdc(plan.budget_units ?? '0')}</div><div className="stat-sub">{plan.budget_units} units</div></div>
               <div className="stat-card"><div className="stat-label"><span>Headroom</span></div>
                 <div className="stat-value">{(() => { const h = BigInt(plan.budget_units ?? '0') - BigInt(plan.estimate_units); return h >= 0n ? `$${formatUsdc(h)}` : `-$${formatUsdc(-h)}`; })()}</div>
                 <div className="stat-sub">budget − estimate</div></div>
-            </div>
-            {covered !== null && covered < plan.steps.length && (
+            </div>}
+            {!isBooks && covered !== null && covered < plan.steps.length && (
               <div role="note" id="wf-budget-warning" className="status-badge paid_output_rejected" style={{ whiteSpace: 'normal', marginTop: '12px' }}>
                 <TriangleAlert size={14} /> Budget covers {covered} of {plan.steps.length} steps at listed prices; the rest will be refused before signing.{concurrency > 1 && !isBooks ? ' Steps run in parallel, so which step is refused may vary.' : ''}
               </div>
@@ -354,10 +390,11 @@ export const WorkflowView: React.FC<{ walletAddress: string | null; onOpenLedger
                     </div>
                   );
                 })}
-                <div>All attempts: {actual.join(', ') || 'none'} · estimate ${formatUsdc(save?.pick ?? 0n)} vs spent ${formatUsdc(spent)}</div>
+                <div>All attempts: {actual.join(', ') || 'none'} · estimate ${formatUsdc(bookEstimate ?? save?.pick ?? 0n)} vs spent ${formatUsdc(spent)}</div>
               </div>
             )}
             {run.stop_reason && <p className="explanation-box">{run.stop_reason}</p>}
+            {run.generic && run.explanation && <p id="wf-explanation" className="explanation-box">{run.explanation}</p>}
             {terminal && (
               <div style={{ marginTop: '12px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', justifyContent: 'space-between', flexWrap: 'wrap' }}>
@@ -372,7 +409,7 @@ export const WorkflowView: React.FC<{ walletAddress: string | null; onOpenLedger
                 })()}
                 {run.generic
                   ? <div id="wf-result" style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '8px' }}>
-                      {run.generic.map((g, i) => (g.output && !(Array.isArray((g.output as any).stocks)) ? (
+                      {run.generic.map((g, i) => (isProductResult(g.output) ? <ProductTable key={i} out={g.output} /> : g.output && !(Array.isArray((g.output as any).stocks)) ? (
                         <div key={i} className="wf-card"><strong>{i + 1}. {g.chosen}</strong><div style={{ marginTop: '6px' }}><Readable value={g.output} /></div></div>
                       ) : null))}
                     </div>

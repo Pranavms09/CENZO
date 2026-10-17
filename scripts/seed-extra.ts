@@ -8,6 +8,8 @@ const SELLERS = [
   { url: "http://localhost:4026", category: "data" },
   { url: "http://localhost:4027", category: "inference" },
   { url: "http://localhost:4028", category: "data" },
+  { url: "http://localhost:4029", category: "product-search" },
+  { url: "http://localhost:4031", category: "product-search" },
 ] as const;
 
 for (const s of SELLERS) {

@@ -12,6 +12,7 @@ import { serve, type Service } from "./service.js";
 import { units } from "./services/units.js";
 import { textStats } from "./services/textstats.js";
 import { stockScreen, loadStockData } from "./services/stocks.js";
+import { catalogA, catalogB } from "./services/catalog.js";
 
 assertTestnetEnv();
 
@@ -23,6 +24,8 @@ const EXTRA: Record<string, { wallet: string; port: number; services: Service[] 
   "units-pro": { wallet: "DATA", port: 4026, services: [units("pro")] },
   "text-stats": { wallet: "INFERENCE", port: 4027, services: [textStats] },
   "stock-screen": { wallet: "DATA", port: 4028, services: [stockScreen] },
+  "catalog-search-a": { wallet: "DATA", port: 4029, services: [catalogA] },
+  "catalog-search-b": { wallet: "DATA", port: 4031, services: [catalogB] },
 };
 const sellerId = requireEnv("EXTRA_SELLER");
 if (!(sellerId in EXTRA)) {

@@ -130,4 +130,6 @@ export async function runGeneric(run: GenericRun, steps: GenericStep[], maxConcu
   run.result = { outputs: run.generic.map((g) => g.output) };
   if (missing.length) run.stop_reason = `${budgetStop ? "Budget ran out." : "Some steps failed."} Missing: ${missing.map((m) => m.what).join(" | ")}`;
   run.explanation = `Generic task with ${steps.length} step(s); spent ${run.budget.spent} of ${run.budget.budget} units.`;
+  const notCharged = run.steps.filter((st) => st.status === "failed_not_charged");
+  if (notCharged.length) run.explanation += ` ${notCharged.length} attempt(s) failed and were not charged: ${notCharged.map((st) => `${st.service_name} (${st.reason ?? "no reason"})`).join("; ")}.`;
 }
