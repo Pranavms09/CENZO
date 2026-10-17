@@ -89,7 +89,7 @@ export const App: React.FC = () => {
 
   // Application Data States
   const [ledger, setLedger] = useState<LedgerRow[]>(INITIAL_LEDGER);
-  const [services] = useState<ServiceItem[]>(INITIAL_SERVICES);
+  const [services, setServices] = useState<ServiceItem[]>(INITIAL_SERVICES);
   const [reputations] = useState(INITIAL_REPUTATION);
   const [tasks] = useState(INITIAL_TASKS);
   const [isPolling, setIsPolling] = useState(true);
@@ -147,6 +147,23 @@ export const App: React.FC = () => {
       clearInterval(interval);
       window.removeEventListener(RUN_FINISHED_EVENT, fetchLedger);
     };
+  }, []);
+
+  // Live registry listings; the sample list stays if the registry is down or empty.
+  useEffect(() => {
+    const apiBase = import.meta.env.VITE_API_BASE_URL;
+    if (!apiBase) return;
+    fetch(`${apiBase}/services`)
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        const rows = Array.isArray(data?.services) ? data.services : [];
+        if (rows.length) setServices(rows.map((r: any): ServiceItem => ({
+          id: r.id, seller_id: r.category, name: r.name, description: r.description ?? '', category: r.category,
+          endpoint: r.endpoint_url, method: r.method, price_units: String(r.price_units), network: r.network,
+          asset: r.asset, pay_to: r.pay_to, input_schema: r.input_schema, output_schema: r.output_schema,
+        })));
+      })
+      .catch(() => {});
   }, []);
 
   // Handler for adding new rows from Live Tester or Buyer pings

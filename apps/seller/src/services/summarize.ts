@@ -2,7 +2,7 @@
 import { ServiceError, type Service } from "../service.js";
 
 const MODEL = process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
-const BACKUP_MODEL = process.env.GEMINI_BACKUP_MODEL ?? "gemini-1.5-flash";
+const BACKUP_MODEL = process.env.GEMINI_BACKUP_MODEL ?? "gemini-flash-lite-latest";
 const DEVANAGARI = /[ऀ-ॿ]/g;
 
 // In-memory cache for repeated inputs to save latency and API quota
@@ -103,8 +103,9 @@ export const summarize = (apiKey: string): Service => ({
     try {
       summaries = await callGemini(MODEL, apiKey, prompt, signal);
     } catch (err: any) {
-      if (err instanceof ServiceError && err.code === "llm_quota_exceeded" && BACKUP_MODEL !== MODEL) {
-        console.warn(`[INFERENCE SELLER] Primary model ${MODEL} rate/quota limited; falling back to backup ${BACKUP_MODEL}`);
+      // Quota, overload (503) or retired model: any primary failure tries the backup once.
+      if (BACKUP_MODEL !== MODEL && !signal.aborted) {
+        console.warn(`[INFERENCE SELLER] Primary model ${MODEL} failed (${err?.message}); falling back to backup ${BACKUP_MODEL}`);
         activeModel = BACKUP_MODEL;
         summaries = await callGemini(BACKUP_MODEL, apiKey, prompt, signal);
       } else {

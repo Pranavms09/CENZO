@@ -18,6 +18,7 @@ import { recoverIntents } from "./recover.js";
 import { devConsoleEnabled, mountDev } from "./dev.js";
 import type { PayDeps } from "./pay.js";
 import { coverage, planSteps, runGeneric, validateSteps, type GenericRun } from "./generic.js";
+import { compareSteps, RANKING_RULE } from "./compare.js";
 
 assertTestnetEnv();
 
@@ -164,8 +165,11 @@ app.post("/tasks/plan", async (req, res) => {
   try {
     const plan = await planSteps(v.steps, registry);
     const { estimate, covered } = coverage(plan, budget ?? 0n);
+    // Unpaid probes + ledger history: no signing, no payment, no ledger rows.
+    const compared = await compareSteps(plan, v.steps.map((s) => s.input), { decode: (h, b) => deps.http.getPaymentRequiredResponse(h, b) });
     res.json({
-      steps: plan.map(({ listings, ...p }) => p),
+      steps: plan.map(({ listings, ...p }, i) => ({ ...p, pick: compared[i].pick, pick_price_units: compared[i].pick_price_units, comparison: compared[i].candidates })),
+      ranking_rule: RANKING_RULE,
       estimate_units: estimate.toString(),
       budget_units: budget?.toString() ?? null,
       covered_steps: budget === null ? null : covered,

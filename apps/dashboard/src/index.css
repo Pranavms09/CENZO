@@ -1643,3 +1643,7 @@ a.btn-primary {
 .wf-card { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px 16px; background: var(--bg-card); }
 .wf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
 .wf-pick { background: var(--accent-soft); }
+.wf-excluded { opacity: 0.5; }
+.wf-badge { display: inline-block; margin: 4px 4px 0 0; padding: 1px 6px; border-radius: var(--radius-full); font-size: 11px; background: var(--status-paid-bg); color: var(--status-paid-text); border: 1px solid var(--status-paid-border); }
+.wf-compare-table td, .wf-compare-table th { padding-left: 8px; padding-right: 8px; }
+.wf-checks { display: grid; grid-template-columns: auto auto; gap: 0 10px; font-size: 12px; white-space: nowrap; }
